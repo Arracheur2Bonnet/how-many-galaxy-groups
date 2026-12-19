@@ -1,0 +1,216 @@
+"""The five figures of the report, at the width of the page, from the saved results of every part.
+
+    python -m experiments.report_figures
+
+Needs results/*.json, results/c_hdbscan_labels.npy and data/spectra.npz. Writes figures/fig1..fig5.pdf.
+"""
+import json
+from pathlib import Path
+
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+from matplotlib.patches import Ellipse
+from scipy.stats import norm
+from sklearn.decomposition import PCA
+from sklearn.manifold import TSNE
+from sklearn.neighbors import NearestNeighbors
+from sklearn.preprocessing import StandardScaler
+
+from galaxies.em import fit_path, mixture_logpdf
+from galaxies.sky import C_KMS, DATA, main_sample, positions
+from experiments import c_3d, d_colours, e_classify, h_nmf
+
+ROOT = Path(__file__).resolve().parents[1]
+FIG = ROOT / "figures"
+WIDTH = 6.7  # inches: the text width of an A4 page with 2 cm margins
+plt.rcParams.update({"font.size": 7.5, "axes.titlesize": 8, "axes.labelsize": 7.5, "legend.fontsize": 6.5,
+                     "xtick.labelsize": 6.5, "ytick.labelsize": 6.5, "axes.spines.top": False,
+                     "axes.spines.right": False, "savefig.bbox": "tight", "savefig.pad_inches": 0.02})
+
+
+LABEL = {"aic": "AIC", "aicc": "AICc", "bic": "BIC"}
+
+
+def load(name):
+    return json.loads((ROOT / "results" / f"{name}.json").read_text())
+
+
+def mixture_1d(grid, comps):
+    return sum(w * norm.pdf(grid, m, s) for w, m, s in zip(comps["weights"], comps["means"], comps["sds"]))
+
+
+def save(fig, name):
+    fig.savefig(FIG / f"{name}.pdf")
+    fig.savefig(FIG / f"{name}.png", dpi=200)
+    plt.close(fig)
+
+
+def fig1_roeder():
+    a = load("a_roeder")
+    x = np.loadtxt(DATA / "roeder_galaxies.csv", skiprows=1) / 1000
+    fig, axes = plt.subplots(1, 3, figsize=(WIDTH, 1.9))
+    grid = np.linspace(7, 36, 800)
+    axes[0].hist(x, bins=np.arange(7, 36.5, 0.75), density=True, color="0.82")
+    for K, style, label in ((3, "-", "K = 3 (BIC, CV)"), (5, "--", "K = 5 (AIC, AICc)")):
+        axes[0].plot(grid, mixture_1d(grid, a["components"][str(K)]), style, color="k", lw=0.9, label=label)
+    axes[0].set(xlabel="velocity (1000 km/s)", ylabel="density", title="(a) The 82 galaxies")
+    axes[0].legend(frameon=False)
+    ks = np.arange(1, 9)
+    for name, marker in (("aic", "o"), ("aicc", "s"), ("bic", "^")):
+        axes[1].plot(ks, [a["table"][str(k)][name] for k in ks], marker=marker, ms=3, lw=0.9, label=LABEL[name])
+    axes[1].set(xlabel="K", ylabel="criterion (lower is better)", title="(b) Information criteria")
+    axes[1].legend(frameon=False)
+    width = 0.27
+    for i, name in enumerate(("aic", "aicc", "bic")):
+        axes[2].bar(ks + (i - 1) * width, a["subsample_counts_K1_to_K8"][name], width, label=LABEL[name])
+    axes[2].set(xlabel="K chosen", ylabel="80 % subsamples (of 200)", title="(c) Stability of the choice")
+    axes[2].legend(frameon=False)
+    fig.tight_layout(w_pad=1.0)
+    save(fig, "fig1")
+
+
+def fig2_sdss_1d():
+    b = load("b_sdss_1d")
+    abell = pd.read_csv(DATA / "abell_crb.csv")
+    gal = main_sample(0.02, 0.13)
+    v = gal["z"].to_numpy() * C_KMS / 1000
+    fig, axes = plt.subplots(1, 2, figsize=(WIDTH, 2.0), gridspec_kw={"width_ratios": [1, 1.9]})
+    sizes = [int(n) for n in b["chosen_K_by_size"]]
+    for name, color in (("aic", "tab:blue"), ("bic", "tab:orange")):
+        ks = [b["chosen_K_by_size"][str(n)][name] for n in sizes]
+        axes[0].plot(sizes, [np.median(k) for k in ks], marker="o", ms=3, color=color, label=LABEL[name])
+        axes[0].fill_between(sizes, [np.percentile(k, 10) for k in ks], [np.percentile(k, 90) for k in ks],
+                             color=color, alpha=0.2, lw=0)
+    axes[0].axvline(82, color="0.5", ls=":", lw=0.8)
+    axes[0].text(90, 11.5, "Roeder's N", fontsize=6, color="0.4")
+    axes[0].set(xscale="log", xlabel="number of galaxies N", ylabel="K chosen", title="(a) K grows with N")
+    axes[0].legend(frameon=False, loc="upper left")
+    grid = np.linspace(6, 39, 2000)
+    axes[1].hist(v, bins=np.arange(6, 39.2, 0.2), density=True, color="0.82")
+    comps = b["bic_components"]
+    for c in comps:
+        axes[1].plot(grid, c["weight"] * norm.pdf(grid, c["mean_1000kms"], c["sd_1000kms"]), lw=0.6)
+    total = sum(c["weight"] * norm.pdf(grid, c["mean_1000kms"], c["sd_1000kms"]) for c in comps)
+    axes[1].plot(grid, total, color="k", lw=0.8, label=f"mixture, K = {len(comps)} (BIC)")
+    top = axes[1].get_ylim()[1]
+    near = abell[abell["z"].between(0.02, 0.13)]
+    axes[1].plot(near["z"] * C_KMS / 1000, np.full(len(near), top * 0.97), "v", color="tab:red", ms=3,
+                 label="Abell clusters")
+    axes[1].set(xlabel="velocity cz (1000 km/s)", ylabel="density",
+                title=f"(b) All {len(v)} SDSS main-sample galaxies of the window")
+    axes[1].legend(frameon=False, loc="upper right")
+    fig.tight_layout(w_pad=1.0)
+    save(fig, "fig2")
+
+
+def fig3_space():
+    c, sweep = load("c_3d"), load("c_eps_sweep")
+    gal = main_sample(c_3d.Z_MIN, c_3d.Z_MAX)
+    abell = pd.DataFrame(c["abell"])
+    labels = np.load(ROOT / "results" / "c_hdbscan_labels.npy")
+    fig, axes = plt.subplots(1, 3, figsize=(WIDTH, 2.15), gridspec_kw={"width_ratios": [1, 1.1, 1.2]})
+    strip = gal["dec"].between(27.2, 28.4).to_numpy()  # a thin strip through Abell 2065 and 2089
+    raw = positions(gal["ra"][strip], gal["dec"][strip], gal["z"][strip])
+    axes[0].scatter(raw[:, 0], raw[:, 2], s=0.4, color="k", lw=0)
+    axes[0].set(xlabel="transverse (Mpc)", ylabel="line of sight (Mpc)", title="(a) Clusters stretched along z")
+    eps = sorted(float(e) for e in sweep["sweep"])
+    for name, key, color in (("DBSCAN", "dbscan", "tab:blue"), ("single linkage (FoF)", "single_linkage", "tab:green")):
+        axes[1].plot(eps, [sweep["sweep"][f"{e:g}" if f"{e:g}" in sweep["sweep"] else str(e)][key]["abell_recovered"]
+                           for e in eps], marker="o", ms=3, color=color, label=name)
+    axes[1].axhline(c["methods"]["HDBSCAN"]["abell_recovered"], color="tab:red", ls="--", lw=0.9,
+                    label="HDBSCAN (no eps)")
+    axes[1].axvline(c["eps_chosen"], color="0.5", ls=":", lw=0.8)
+    axes[1].text(c["eps_chosen"] - 0.1, 1.2, "k-NN knee", fontsize=6, color="0.4", ha="right")
+    axes[1].set(xlabel="eps (Mpc)", ylabel="Abell clusters recovered (of 10)", ylim=(-0.4, 10.4),
+                title=f"(b) One density threshold (squash {c['squash_chosen']})")
+    axes[1].legend(frameon=False, loc="center right")
+    axes[2].scatter(gal["ra"][labels == -1], gal["dec"][labels == -1], s=0.3, color="0.85", lw=0)
+    axes[2].scatter(gal["ra"][labels >= 0], gal["dec"][labels >= 0], s=0.8, c=labels[labels >= 0] % 20,
+                    cmap="tab20", lw=0)
+    axes[2].scatter(abell["ra"], abell["dec"], marker="x", color="k", s=18, lw=0.8, label="Abell clusters")
+    axes[2].invert_xaxis()
+    axes[2].set(xlabel="RA (deg)", ylabel="Dec (deg)", title="(c) HDBSCAN groups, 0.05 < z < 0.10")
+    axes[2].legend(frameon=False, loc="lower left")
+    fig.tight_layout(w_pad=0.8)
+    save(fig, "fig3")
+
+
+def fig4_colour():
+    d = load("d_colours")
+    gal = d_colours.colour_sample(0.02, 0.13)
+    X2 = gal[["M_r", "u_r"]].to_numpy()
+    two_2d = fit_path(X2, range(1, 3), n_init=10, ridge_scale=1e-3)[2]
+    red = int(np.argmax(two_2d["means"][:, 1]))
+    fig, axes = plt.subplots(1, 3, figsize=(WIDTH, 2.0))
+    grid = np.linspace(0.5, 4.0, 800)
+    axes[0].hist(gal["u_r"], bins=90, density=True, color="0.82")
+    comps = d["two_components_1d"]
+    for k in range(2):
+        axes[0].plot(grid, comps["weights"][k] * norm.pdf(grid, comps["means"][k], comps["sds"][k]),
+                     color="tab:red" if comps["means"][k] > 2.5 else "tab:blue", lw=0.9)
+    axes[0].axvline(d["boundary_two_components"], color="k", lw=0.8, label=f"equal posterior ({d['boundary_two_components']:.2f})")
+    axes[0].axvline(d["strateva_cut"], color="k", ls=":", lw=0.8, label=f"Strateva et al. cut ({d['strateva_cut']})")
+    axes[0].set(xlabel="colour $u-r$", ylabel="density", title="(a) Two colour populations")
+    axes[0].legend(frameon=False, loc="upper left")
+    axes[1].scatter(X2[:, 0], X2[:, 1], s=0.2, alpha=0.25, color="k", lw=0)
+    for k in range(2):
+        vals, vecs = np.linalg.eigh(two_2d["covs"][k])
+        angle = np.degrees(np.arctan2(vecs[1, 1], vecs[0, 1]))
+        for n_sd in (1, 2):
+            axes[1].add_patch(Ellipse(two_2d["means"][k], *(2 * n_sd * np.sqrt(vals[::-1])), angle=angle, fill=False,
+                                      color="tab:red" if k == red else "tab:blue", lw=0.9))
+    axes[1].set(xlim=(-18.3, -23.3), ylim=(0.8, 3.6), xlabel="absolute magnitude $M_r$", ylabel="$u-r$",
+                title="(b) 2-D mixture: a tilted red sequence")
+    rows = d["environment"]["by_magnitude"]
+    centres = [np.mean(r["M_r"]) for r in rows]
+    for name, color, label in (("groups", "tab:red", "in a part-C group"), ("outside", "tab:blue", "outside groups")):
+        axes[2].errorbar(centres, [r[name]["red_share"] for r in rows], yerr=[r[name]["se"] for r in rows],
+                         marker="o", ms=3, lw=0.9, capsize=1.5, color=color, label=label)
+    axes[2].set(xlim=(-19.5, -23.2), xlabel="absolute magnitude $M_r$", ylabel="share of red galaxies",
+                title="(c) Red share and environment")
+    axes[2].legend(frameon=False)
+    fig.tight_layout(w_pad=1.0)
+    save(fig, "fig4")
+
+
+def fig5_spectra_and_labels():
+    h = load("h_nmf")
+    factors = np.load(ROOT / "results" / "h_nmf_factors.npz")
+    W, H, wave, ids = factors["W"], factors["H"], factors["wavelength"], factors["specobjid"]
+    share = W / W.sum(axis=1, keepdims=True)
+    gal = main_sample(0.02, 0.13).set_index("specobjid")
+    u_r = gal.loc[ids, "u_r"].to_numpy()
+    blue = h["template_bluest"]
+    fig, axes = plt.subplots(1, 3, figsize=(WIDTH, 2.1), gridspec_kw={"width_ratios": [2.0, 1, 1.1]})
+    offset = 2.0
+    for k in range(h["rank"]):
+        # each template divided by its median: shapes are compared, emission lines are cut at the top
+        axes[0].plot(wave, H[k] / np.median(H[k]) + offset * k, lw=0.5, label=f"template {k + 1}")
+    top = offset * h["rank"] + 2.4
+    for name, lam in h_nmf.LINES.items():
+        axes[0].axvline(lam, color="0.88", lw=0.5, zorder=0)
+        axes[0].text(lam, top - 0.05, name, fontsize=5, rotation=90, ha="center", va="top")
+    axes[0].set(xlabel="rest-frame wavelength (Å)", ylabel="normalised flux (offset)", ylim=(0, top), yticks=[],
+                title=f"(a) NMF templates (r = {h['rank']}), lines truncated")
+    axes[0].legend(frameon=False, loc="upper center", ncol=3, bbox_to_anchor=(0.55, 0.84))
+    axes[1].scatter(share[:, blue], u_r, s=1, alpha=0.4, color="k", lw=0)
+    rho = h["links_with_colour"][str(blue)]["spearman_with_u_r"]
+    axes[1].set(xlabel=f"share of template {blue + 1}", ylabel="$u-r$ (photometry)",
+                title=f"(b) Spectra vs colour ($\\rho$ = {rho:.2f})")
+    X, y = e_classify.load()
+    idx = np.random.default_rng(0).choice(len(X), 3000, replace=False)
+    Y = TSNE(2, perplexity=30, init="pca", random_state=0).fit_transform(StandardScaler().fit_transform(X[idx]))
+    for cls, color in zip(range(3), ["tab:orange", "tab:blue", "tab:green"]):
+        axes[2].scatter(Y[y[idx] == cls, 0], Y[y[idx] == cls, 1], s=0.8, color=color, lw=0,
+                        label=e_classify.CLASSES[cls].lower())
+    axes[2].set(xticks=[], yticks=[], title="(c) t-SNE of the colours")
+    axes[2].legend(frameon=False, markerscale=4, loc="center")
+    fig.tight_layout(w_pad=0.8)
+    save(fig, "fig5")
+
+
+if __name__ == "__main__":
+    for make in (fig1_roeder, fig2_sdss_1d, fig3_space, fig4_colour, fig5_spectra_and_labels):
+        make()
+        print(make.__name__, "done", flush=True)

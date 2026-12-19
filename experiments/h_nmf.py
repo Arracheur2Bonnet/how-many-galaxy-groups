@@ -3,6 +3,7 @@
 Needs data/spectra.npz (python fetch_spectra.py). Writes results/h_nmf.json and figures/h_*.pdf.
 """
 import json
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -32,10 +33,16 @@ def load():
     return flux, mask, wave, ids[keep]
 
 
+def heldout_for_rank(r):
+    V, M, _, _ = load()
+    return heldout_error(V, r, M, hide=0.1, n_iter=300, seed=0)
+
+
 def main():
     V, M, wave, ids = load()
     # rank chosen on pixels hidden from the fit (matrix completion)
-    heldout = {r: heldout_error(V, r, M, hide=0.1, n_iter=400, seed=0) for r in RANKS}
+    with ProcessPoolExecutor(4) as pool:
+        heldout = dict(zip(RANKS, pool.map(heldout_for_rank, RANKS)))
     gains = {r: heldout[r - 1] / heldout[r] - 1 for r in RANKS if r > 1}
     # the smallest rank after which one more template improves the hidden pixels by less than 5 %
     r_best = min([r for r in RANKS if r > 1 and gains.get(r + 1, 0) < 0.05] or [max(RANKS)])
@@ -44,7 +51,7 @@ def main():
     results = {}
     fits = {}
     for loss in ("frobenius", "kl"):
-        W, H, history = nmf(V, r_best, M, loss=loss, n_iter=1500, seed=0)
+        W, H, history = nmf(V, r_best, M, loss=loss, n_iter=600, seed=0)
         # each template scaled to unit median, so that the weights are comparable
         scale = np.median(H, axis=1)
         W, H = W * scale, H / scale[:, None]
@@ -56,6 +63,8 @@ def main():
     u_r = gal.loc[ids, "u_r"].to_numpy()
     red = u_r > 2.22
     W, H = fits["frobenius"]
+    np.savez_compressed(ROOT / "results" / "h_nmf_factors.npz", W=W, H=H, wavelength=wave, specobjid=ids,
+                        W_kl=fits["kl"][0], H_kl=fits["kl"][1])
     share = W / W.sum(axis=1, keepdims=True)
     blue_pos = np.argmax(H[:, wave < 4000].mean(axis=1) / H[:, (wave > 6000) & (wave < 6500)].mean(axis=1))
     links = {}

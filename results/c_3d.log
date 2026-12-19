@@ -4,3 +4,9 @@
 6 {'dbscan': (2, 0), 'hdbscan': (110, 9)}
 8 {'dbscan': (5, 0), 'hdbscan': (108, 9)}
 12 {'dbscan': (3, 0), 'hdbscan': (102, 9)}
+DBSCAN                           clusters=   2 noise=0.02 abell=0/10 matching=0
+HDBSCAN                          clusters= 110 noise=0.51 abell=9/10 matching=9
+k-means                          clusters= 110 noise=0.00 abell=8/10 matching=8
+single linkage (FoF)             clusters=   2 noise=0.00 abell=0/10 matching=0
+Ward                             clusters= 110 noise=0.00 abell=8/10 matching=9
+Gaussian mixture (BIC, K=40)     clusters=  40 noise=0.00 abell=4/10 matching=3

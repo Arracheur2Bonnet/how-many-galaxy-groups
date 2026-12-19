@@ -1,0 +1,215 @@
+{
+  "squash": 6,
+  "sweep": {
+    "1.0": {
+      "dbscan": {
+        "n_clusters": 35,
+        "noise_share": 0.8864692218350755,
+        "abell_recovered": 8,
+        "abell_total": 10,
+        "found_matching_an_abell": 11,
+        "median_size": 15.0,
+        "recovered_names": [
+          "Abell 2022",
+          "Abell 2061",
+          "Abell 2065",
+          "Abell 2067",
+          "Abell 2079",
+          "Abell 2089",
+          "Abell 2092",
+          "Abell 2142"
+        ]
+      },
+      "single_linkage": {
+        "n_clusters": 75,
+        "noise_share": 0.7049941927990708,
+        "abell_recovered": 9,
+        "abell_total": 10,
+        "found_matching_an_abell": 10,
+        "median_size": 15.0,
+        "recovered_names": [
+          "Abell 2022",
+          "Abell 2056",
+          "Abell 2061",
+          "Abell 2065",
+          "Abell 2067",
+          "Abell 2079",
+          "Abell 2089",
+          "Abell 2092",
+          "Abell 2142"
+        ]
+      },
+      "largest_dbscan_group_share": 0.01132404181184669
+    },
+    "1.5": {
+      "dbscan": {
+        "n_clusters": 83,
+        "noise_share": 0.6203542392566783,
+        "abell_recovered": 9,
+        "abell_total": 10,
+        "found_matching_an_abell": 8,
+        "median_size": 16.0,
+        "recovered_names": [
+          "Abell 2022",
+          "Abell 2056",
+          "Abell 2061",
+          "Abell 2065",
+          "Abell 2067",
+          "Abell 2079",
+          "Abell 2089",
+          "Abell 2092",
+          "Abell 2142"
+        ]
+      },
+      "single_linkage": {
+        "n_clusters": 90,
+        "noise_share": 0.45194541231126595,
+        "abell_recovered": 3,
+        "abell_total": 10,
+        "found_matching_an_abell": 2,
+        "median_size": 15.0,
+        "recovered_names": [
+          "Abell 2022",
+          "Abell 2061",
+          "Abell 2067"
+        ]
+      },
+      "largest_dbscan_group_share": 0.03948896631823461
+    },
+    "2.0": {
+      "dbscan": {
+        "n_clusters": 71,
+        "noise_share": 0.4457026713124274,
+        "abell_recovered": 4,
+        "abell_total": 10,
+        "found_matching_an_abell": 3,
+        "median_size": 18.0,
+        "recovered_names": [
+          "Abell 2022",
+          "Abell 2061",
+          "Abell 2067",
+          "Abell 2079"
+        ]
+      },
+      "single_linkage": {
+        "n_clusters": 76,
+        "noise_share": 0.2649535423925668,
+        "abell_recovered": 1,
+        "abell_total": 10,
+        "found_matching_an_abell": 1,
+        "median_size": 19.0,
+        "recovered_names": [
+          "Abell 2022"
+        ]
+      },
+      "largest_dbscan_group_share": 0.11788617886178862
+    },
+    "2.5": {
+      "dbscan": {
+        "n_clusters": 59,
+        "noise_share": 0.3130081300813008,
+        "abell_recovered": 1,
+        "abell_total": 10,
+        "found_matching_an_abell": 1,
+        "median_size": 18.0,
+        "recovered_names": [
+          "Abell 2022"
+        ]
+      },
+      "single_linkage": {
+        "n_clusters": 48,
+        "noise_share": 0.14677700348432055,
+        "abell_recovered": 0,
+        "abell_total": 10,
+        "found_matching_an_abell": 0,
+        "median_size": 17.5,
+        "recovered_names": []
+      },
+      "largest_dbscan_group_share": 0.30139372822299654
+    },
+    "3.0": {
+      "dbscan": {
+        "n_clusters": 55,
+        "noise_share": 0.19686411149825783,
+        "abell_recovered": 0,
+        "abell_total": 10,
+        "found_matching_an_abell": 0,
+        "median_size": 16.0,
+        "recovered_names": []
+      },
+      "single_linkage": {
+        "n_clusters": 23,
+        "noise_share": 0.0782520325203252,
+        "abell_recovered": 0,
+        "abell_total": 10,
+        "found_matching_an_abell": 0,
+        "median_size": 20.0,
+        "recovered_names": []
+      },
+      "largest_dbscan_group_share": 0.6332752613240418
+    },
+    "3.5": {
+      "dbscan": {
+        "n_clusters": 27,
+        "noise_share": 0.11643437862950058,
+        "abell_recovered": 0,
+        "abell_total": 10,
+        "found_matching_an_abell": 0,
+        "median_size": 19.0,
+        "recovered_names": []
+      },
+      "single_linkage": {
+        "n_clusters": 11,
+        "noise_share": 0.03934378629500581,
+        "abell_recovered": 0,
+        "abell_total": 10,
+        "found_matching_an_abell": 0,
+        "median_size": 17.0,
+        "recovered_names": []
+      },
+      "largest_dbscan_group_share": 0.7860046457607434
+    },
+    "4.0": {
+      "dbscan": {
+        "n_clusters": 13,
+        "noise_share": 0.0666376306620209,
+        "abell_recovered": 0,
+        "abell_total": 10,
+        "found_matching_an_abell": 0,
+        "median_size": 21.0,
+        "recovered_names": []
+      },
+      "single_linkage": {
+        "n_clusters": 2,
+        "noise_share": 0.02003484320557491,
+        "abell_recovered": 0,
+        "abell_total": 10,
+        "found_matching_an_abell": 0,
+        "median_size": 3375.0,
+        "recovered_names": []
+      },
+      "largest_dbscan_group_share": 0.8921312427409989
+    },
+    "4.94": {
+      "dbscan": {
+        "n_clusters": 2,
+        "noise_share": 0.018002322880371662,
+        "abell_recovered": 0,
+        "abell_total": 10,
+        "found_matching_an_abell": 0,
+        "median_size": 3382.0,
+        "recovered_names": []
+      },
+      "single_linkage": {
+        "n_clusters": 2,
+        "noise_share": 0.004790940766550522,
+        "abell_recovered": 0,
+        "abell_total": 10,
+        "found_matching_an_abell": 0,
+        "median_size": 3427.5,
+        "recovered_names": []
+      },
+      "largest_dbscan_group_share": 0.9798199767711963
+    }
+  }
+}

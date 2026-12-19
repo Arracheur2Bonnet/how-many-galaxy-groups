@@ -48,7 +48,7 @@ class MixturePerClass:
     """Bayes classifier whose class densities are Gaussian mixtures fitted by our EM, K chosen by BIC.
     With K = 1 for every class it is QDA."""
 
-    def __init__(self, k_max=6):
+    def __init__(self, k_max=12):
         self.k_max = k_max
 
     def fit(self, X, y):
@@ -90,14 +90,14 @@ def main():
                               lambda t: {"C": t.suggest_float("C", 1e-2, 1e3, log=True),
                                          "gamma": t.suggest_float("gamma", 1e-3, 1e1, log=True)},
                               X_train[sub], y_train[sub], n_trials=30)
-    lgb_params, lgb_cv = tune(lambda p: lgb.LGBMClassifier(**p, verbose=-1, random_state=0),
+    lgb_params, lgb_cv = tune(lambda p: lgb.LGBMClassifier(**p, verbose=-1, random_state=0, n_jobs=2),
                               lambda t: {"n_estimators": t.suggest_int("n_estimators", 100, 800),
                                          "learning_rate": t.suggest_float("learning_rate", 0.01, 0.3, log=True),
                                          "num_leaves": t.suggest_int("num_leaves", 8, 128, log=True),
                                          "min_child_samples": t.suggest_int("min_child_samples", 5, 100, log=True)},
                               X_train, y_train, n_trials=30)
     logit_params, logit_cv = tune(lambda p: make_pipeline(StandardScaler(), LogisticRegression(**p, max_iter=2000)),
-                                  lambda t: {"C": t.suggest_float("C", 1e-3, 1e3, log=True)},
+                                  lambda t: {"alpha": t.suggest_float("alpha", 1e-3, 1e3, log=True)},
                                   X_train, y_train, n_trials=15)
 
     models = {
@@ -107,7 +107,7 @@ def main():
         "mixture per class (our EM)": MixturePerClass(),
         "logistic regression": make_pipeline(StandardScaler(), LogisticRegression(**logit_params, max_iter=2000)),
         "RBF SVM": make_pipeline(StandardScaler(), SVC(**svm_params)),
-        "LightGBM": lgb.LGBMClassifier(**lgb_params, verbose=-1, random_state=0),
+        "LightGBM": lgb.LGBMClassifier(**lgb_params, verbose=-1, random_state=0, n_jobs=2),
     }
     results = {}
     for name, model in models.items():

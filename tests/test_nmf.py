@@ -12,7 +12,7 @@ def low_rank(n=60, p=80, r=3, seed=0):
 
 @pytest.mark.parametrize("loss", ["frobenius", "kl"])
 def test_divergence_never_increases(loss):
-    _, _, history = nmf(low_rank(), 3, loss=loss, n_iter=300)
+    _, _, history = nmf(low_rank(), 3, loss=loss, n_iter=300, track=True)
     assert np.all(np.diff(history) <= 1e-9 * history[0])
 
 
