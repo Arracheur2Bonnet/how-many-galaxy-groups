@@ -39,7 +39,7 @@ def path_criteria(args):
 
 
 def full_path(v):
-    return fit_path(v, range(1, K_MAX_FULL + 1), n_init=5, ridge_scale=RIDGE, max_iter=1000)
+    return fit_path(v, range(1, K_MAX_FULL + 1), n_init=20, ridge_scale=RIDGE, max_iter=1000)
 
 
 def choice(args):
@@ -69,8 +69,14 @@ def main():
     comps = [{"weight": float(full["weights"][k]), "mean_1000kms": float(full["means"][k, 0]),
               "sd_1000kms": float(np.sqrt(full["covs"][k, 0, 0]))} for k in order]
 
+    def components(fit):
+        o = np.argsort(fit["means"].ravel())
+        return [{"weight": float(fit["weights"][k]), "mean_1000kms": float(fit["means"][k, 0]),
+                 "sd_1000kms": float(np.sqrt(fit["covs"][k, 0, 0]))} for k in o]
+
     out = {"n_full": len(v), "z_range": [Z_MIN, Z_MAX], "chosen_K_by_size": by_size,
-           "criteria_full": {K: c for K, c in crit_full.items()}, "best_full": best_full, "bic_components": comps}
+           "criteria_full": {K: c for K, c in crit_full.items()}, "best_full": best_full, "bic_components": comps,
+           "components_full": {K: components(f) for K, f in full_fits.items()}}
     (ROOT / "results" / "b_sdss_1d.json").write_text(json.dumps(out, indent=2))
 
     fig, axes = plt.subplots(1, 2, figsize=(11, 3.6))

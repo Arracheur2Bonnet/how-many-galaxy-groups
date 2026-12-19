@@ -39,7 +39,7 @@
       "distinct_local_optima": 3,
       "loglik_weak_guard": -203.1792279897297,
       "min_sd_weak_guard": 0.4225338437072839,
-      "inertia_kmeans": 335.75402704285705
+      "inertia_kmeans": 335.7540270428572
     },
     "4": {
       "loglik": -197.52316623453072,
@@ -52,7 +52,7 @@
       "distinct_local_optima": 19,
       "loglik_weak_guard": -197.45379275591264,
       "min_sd_weak_guard": 0.4225345272223152,
-      "inertia_kmeans": 106.78525792940394
+      "inertia_kmeans": 106.78525792940395
     },
     "5": {
       "loglik": -191.7079514066503,
@@ -62,7 +62,7 @@
       "cv_loglik": -2.6818949556593235,
       "cv_se": 0.09712416947569573,
       "min_sd": 0.1505884690893838,
-      "distinct_local_optima": 12,
+      "distinct_local_optima": 13,
       "loglik_weak_guard": -190.07122974668178,
       "min_sd_weak_guard": 0.04324150650672969,
       "inertia_kmeans": 68.38476402813701
@@ -78,7 +78,7 @@
       "distinct_local_optima": 15,
       "loglik_weak_guard": -186.86735381099922,
       "min_sd_weak_guard": 0.04324150653055671,
-      "inertia_kmeans": 42.02426507492066
+      "inertia_kmeans": 42.02426507492067
     },
     "7": {
       "loglik": -186.36108668709576,
@@ -88,10 +88,10 @@
       "cv_loglik": -2.8257342025232144,
       "cv_se": 0.11572688108431363,
       "min_sd": 0.14431869952372495,
-      "distinct_local_optima": 29,
+      "distinct_local_optima": 30,
       "loglik_weak_guard": -181.09962287018496,
       "min_sd_weak_guard": 0.004563757994484283,
-      "inertia_kmeans": 28.228967301587318
+      "inertia_kmeans": 28.228967301587325
     },
     "8": {
       "loglik": -185.43125668512275,
@@ -124,8 +124,8 @@
       0,
       0,
       0,
-      20,
-      109,
+      21,
+      108,
       55,
       15,
       1
@@ -133,8 +133,8 @@
     "aicc": [
       0,
       0,
-      33,
-      51,
+      32,
+      52,
       115,
       1,
       0,

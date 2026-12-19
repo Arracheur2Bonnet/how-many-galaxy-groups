@@ -68,13 +68,15 @@ def random_start(X, K, rng, ridge):
     return np.full(K, 1 / K), means, covs
 
 
-def split_start(previous):
-    """Warm start for K components from the best fit with K-1: the widest component is cut in two
-    along its main axis (the lecture's 'previous fit' start, for when K changes)."""
+def split_start(previous, spread=0.5):
+    """Warm start for K components from the best fit with K-1 (the lecture's 'previous fit' start):
+    the widest component is replaced by two copies with half its weight, their means moved by
+    +/- spread standard deviations along its main axis. With a small spread the start has almost the
+    log-likelihood of the K-1 fit, and EM can only increase it."""
     weights, means, covs = previous["weights"], previous["means"], previous["covs"]
     eigval, eigvec = np.linalg.eigh(covs)
     k = np.argmax(weights * np.sqrt(eigval[:, -1]))
-    offset = 0.5 * np.sqrt(eigval[k, -1]) * eigvec[k, :, -1]
+    offset = spread * np.sqrt(eigval[k, -1]) * eigvec[k, :, -1]
     return (np.concatenate([np.delete(weights, k), [weights[k] / 2] * 2]),
             np.vstack([np.delete(means, k, axis=0), means[k] - offset, means[k] + offset]),
             np.concatenate([np.delete(covs, k, axis=0), covs[[k, k]]]))
@@ -94,7 +96,8 @@ def run_em(X, weights, means, covs, ridge, max_iter=1000, tol=1e-7):
 
 
 def fit_gmm(X, K, n_init=20, seed=0, ridge_scale=1e-6, max_iter=1000, init="kmeans++", warm=None):
-    """Best of n_init EM runs (EM only finds a local maximum), plus a split of `warm` if given.
+    """Best of n_init EM runs (EM only finds a local maximum), plus two starts from `warm` if given:
+    a split (well separated copies) and a duplication (almost identical copies).
 
     ridge_scale is relative to the total variance of the data, so the guard does not
     depend on the unit (km/s or redshift).
@@ -107,7 +110,7 @@ def fit_gmm(X, K, n_init=20, seed=0, ridge_scale=1e-6, max_iter=1000, init="kmea
     start = kmeanspp_start if init == "kmeans++" else random_start
     starts = [start(X, K, rng, ridge) for _ in range(n_init)]
     if warm is not None:
-        starts.append(split_start(warm))
+        starts += [split_start(warm, 0.5), split_start(warm, 0.05)]
     runs = [run_em(X, *s, ridge, max_iter) for s in starts]
     best = max(runs, key=lambda r: r["loglik"])
     best["all_logliks"] = np.array([r["loglik"] for r in runs])
@@ -115,8 +118,8 @@ def fit_gmm(X, K, n_init=20, seed=0, ridge_scale=1e-6, max_iter=1000, init="kmea
 
 
 def fit_path(X, ks, **kwargs):
-    """Fits for K = 1, 2, ... where each K also starts from the split of the best K-1 fit,
-    so the log-likelihood cannot drop when a component is added."""
+    """Fits for K = 1, 2, ... where each K also starts from the best K-1 fit; the duplication start
+    keeps the log-likelihood from dropping when a component is added (up to the stopping tolerance)."""
     fits, previous = {}, None
     for K in ks:
         previous = fit_gmm(X, K, warm=previous if previous is not None and len(previous["weights"]) == K - 1 else None,

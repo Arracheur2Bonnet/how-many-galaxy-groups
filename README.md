@@ -14,7 +14,7 @@ Python 3.11 or later.
 ```
 python -m venv .venv
 .venv\Scripts\activate          (Windows)   or   source .venv/bin/activate
-pip install numpy pandas scipy matplotlib scikit-learn astropy optuna lightgbm pytest
+pip install -r requirements.txt
 ```
 
 ## Usage
@@ -30,11 +30,12 @@ python -m experiments.a_roeder       # part A: the 82 velocities of Roeder (1990
 python -m experiments.b_sdss_1d      # part B: the same question on 10,950 SDSS redshifts
 python -m experiments.c_3d           # part C: groups in 3-D, checked against the Abell clusters
 python -m experiments.c_eps_sweep    # part C: DBSCAN and single linkage for a range of eps
+python -m experiments.c_chance       # part C: chance level with random galaxies
 python -m experiments.d_colours      # part D: red and blue galaxies (needs part C)
 python -m experiments.e_classify     # part E: star, galaxy or quasar from colours; part G: PCA and t-SNE maps
 python -m experiments.f_photoz       # part F: redshift from colours, least squares against Huber
 python -m experiments.h_nmf          # part H: NMF of the spectra (needs fetch_spectra.py)
-python -m experiments.report_figures # the five figures of the report
+python -m experiments.report_figures # the five figures of the report (run it after all the others)
 ```
 
 Each experiment writes its numbers to `results/*.json` and its figures to `figures/`. On a busy laptop, set
@@ -61,7 +62,7 @@ galaxies/sky.py    sample selection, comoving 3-D positions, matching with known
 galaxies/nmf.py    weighted NMF, multiplicative updates (Frobenius and Kullback-Leibler), rank by held-out entries
 galaxies/robust.py linear regression with the Huber loss, fitted by IRLS
 experiments/       one script per part of the report
-tests/             checks against scikit-learn and of the geometry
+tests/             checks of EM, NMF and Huber against scikit-learn, and of the geometry
 ```
 
 `galaxies/em.py` uses NumPy only; scikit-learn is used in the tests to check it (same log-likelihood and

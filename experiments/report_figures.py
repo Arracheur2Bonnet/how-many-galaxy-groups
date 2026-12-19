@@ -18,7 +18,7 @@ from sklearn.neighbors import NearestNeighbors
 from sklearn.preprocessing import StandardScaler
 
 from galaxies.em import fit_path, mixture_logpdf
-from galaxies.sky import C_KMS, DATA, main_sample, positions
+from galaxies.sky import C_KMS, DATA, found_groups, is_near, main_sample, positions
 from experiments import c_3d, d_colours, e_classify, h_nmf
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -83,16 +83,18 @@ def fig2_sdss_1d():
         axes[0].fill_between(sizes, [np.percentile(k, 10) for k in ks], [np.percentile(k, 90) for k in ks],
                              color=color, alpha=0.2, lw=0)
     axes[0].axvline(82, color="0.5", ls=":", lw=0.8)
-    axes[0].text(90, 11.5, "Roeder's N", fontsize=6, color="0.4")
+    axes[0].text(90, 1.3, "Roeder's N", fontsize=6, color="0.4")
     axes[0].set(xscale="log", xlabel="number of galaxies N", ylabel="K chosen", title="(a) K grows with N")
     axes[0].legend(frameon=False, loc="upper left")
     grid = np.linspace(6, 39, 2000)
     axes[1].hist(v, bins=np.arange(6, 39.2, 0.2), density=True, color="0.82")
-    comps = b["bic_components"]
-    for c in comps:
-        axes[1].plot(grid, c["weight"] * norm.pdf(grid, c["mean_1000kms"], c["sd_1000kms"]), lw=0.6)
-    total = sum(c["weight"] * norm.pdf(grid, c["mean_1000kms"], c["sd_1000kms"]) for c in comps)
-    axes[1].plot(grid, total, color="k", lw=0.8, label=f"mixture, K = {len(comps)} (BIC)")
+    k_bic, k_aic = b["best_full"]["bic"], b["best_full"]["aic"]
+    comps_aic = b["components_full"][str(k_aic)]
+    for c in comps_aic:
+        axes[1].plot(grid, c["weight"] * norm.pdf(grid, c["mean_1000kms"], c["sd_1000kms"]), lw=0.5)
+    for K, style, crit in ((k_aic, "-", "AIC"), (k_bic, "--", "BIC")):
+        total = sum(c["weight"] * norm.pdf(grid, c["mean_1000kms"], c["sd_1000kms"]) for c in b["components_full"][str(K)])
+        axes[1].plot(grid, total, style, color="k", lw=0.8, label=f"mixture, K = {K} ({crit})")
     top = axes[1].get_ylim()[1]
     near = abell[abell["z"].between(0.02, 0.13)]
     axes[1].plot(near["z"] * C_KMS / 1000, np.full(len(near), top * 0.97), "v", color="tab:red", ms=3,
@@ -119,15 +121,22 @@ def fig3_space():
         axes[1].plot(eps, [sweep["sweep"][f"{e:g}" if f"{e:g}" in sweep["sweep"] else str(e)][key]["abell_recovered"]
                            for e in eps], marker="o", ms=3, color=color, label=name)
     axes[1].axhline(c["methods"]["HDBSCAN"]["abell_recovered"], color="tab:red", ls="--", lw=0.9,
-                    label="HDBSCAN (no eps)")
+                    label="HDBSCAN (no $\\varepsilon$)")
     axes[1].axvline(c["eps_chosen"], color="0.5", ls=":", lw=0.8)
-    axes[1].text(c["eps_chosen"] - 0.1, 1.2, "k-NN knee", fontsize=6, color="0.4", ha="right")
-    axes[1].set(xlabel="eps (Mpc)", ylabel="Abell clusters recovered (of 10)", ylim=(-0.4, 10.4),
+    axes[1].text(c["eps_chosen"] - 0.08, 9.6, "10-NN knee", fontsize=6, color="0.4", ha="right", va="top")
+    axes[1].set(xlabel="$\\varepsilon$ (Mpc)", ylabel="Abell recovered (of 10)", ylim=(-0.4, 10.4),
                 title=f"(b) One density threshold (squash {c['squash_chosen']})")
     axes[1].legend(frameon=False, loc="center right")
-    axes[2].scatter(gal["ra"][labels == -1], gal["dec"][labels == -1], s=0.3, color="0.85", lw=0)
-    axes[2].scatter(gal["ra"][labels >= 0], gal["dec"][labels >= 0], s=0.8, c=labels[labels >= 0] % 20,
-                    cmap="tab20", lw=0)
+    axes[2].scatter(gal["ra"][labels == -1], gal["dec"][labels == -1], s=0.3, color="0.88", lw=0)
+    axes[2].scatter(gal["ra"][labels >= 0], gal["dec"][labels >= 0], s=0.5, color="0.55", lw=0)
+    # only the groups that sit on an Abell cluster are coloured, with the name of the cluster
+    found = found_groups(labels, gal)
+    colours = plt.cm.tab10(np.arange(10))
+    for i, cl in abell.iterrows():
+        for label, (ra, dec, z, _) in found.items():
+            if is_near(ra, dec, z, cl["ra"], cl["dec"], cl["z"]):
+                axes[2].scatter(gal["ra"][labels == label], gal["dec"][labels == label], s=1.2, color=colours[i % 10], lw=0)
+        axes[2].text(cl["ra"] - 0.25, cl["dec"] + 0.25, cl["name"].replace("Abell ", "A"), fontsize=5)
     axes[2].scatter(abell["ra"], abell["dec"], marker="x", color="k", s=18, lw=0.8, label="Abell clusters")
     axes[2].invert_xaxis()
     axes[2].set(xlabel="RA (deg)", ylabel="Dec (deg)", title="(c) HDBSCAN groups, 0.05 < z < 0.10")
@@ -186,17 +195,22 @@ def fig5_spectra_and_labels():
     offset = 2.0
     for k in range(h["rank"]):
         # each template divided by its median: shapes are compared, emission lines are cut at the top
-        axes[0].plot(wave, H[k] / np.median(H[k]) + offset * k, lw=0.5, label=f"template {k + 1}")
+        axes[0].plot(wave, H[k] / np.median(H[k]) + offset * k, lw=0.5)
     top = offset * h["rank"] + 2.4
     for name, lam in h_nmf.LINES.items():
         axes[0].axvline(lam, color="0.88", lw=0.5, zorder=0)
         axes[0].text(lam, top - 0.05, name, fontsize=5, rotation=90, ha="center", va="top")
     axes[0].set(xlabel="rest-frame wavelength (Å)", ylabel="normalised flux (offset)", ylim=(0, top), yticks=[],
                 title=f"(a) NMF templates (r = {h['rank']}), lines truncated")
-    axes[0].legend(frameon=False, loc="upper center", ncol=3, bbox_to_anchor=(0.55, 0.84))
+    # each template is named after what its shape shows, next to its curve
+    names = {blue: "emission lines, blue"}
+    red = int(np.argmax(H[:, wave > 7500].mean(axis=1) / H[:, wave < 4500].mean(axis=1)))
+    names[red] = "red continuum, old stars"
+    for k in range(h["rank"]):
+        axes[0].text(6300, offset * k + 1.45, f"{k + 1}: {names.get(k, 'flat, absorption lines')}", fontsize=6)
     axes[1].scatter(share[:, blue], u_r, s=1, alpha=0.4, color="k", lw=0)
     rho = h["links_with_colour"][str(blue)]["spearman_with_u_r"]
-    axes[1].set(xlabel=f"share of template {blue + 1}", ylabel="$u-r$ (photometry)",
+    axes[1].set(xlim=(0, 0.4), xlabel=f"share of template {blue + 1}", ylabel="$u-r$ (photometry)",
                 title=f"(b) Spectra vs colour ($\\rho$ = {rho:.2f})")
     X, y = e_classify.load()
     idx = np.random.default_rng(0).choice(len(X), 3000, replace=False)
@@ -205,7 +219,7 @@ def fig5_spectra_and_labels():
         axes[2].scatter(Y[y[idx] == cls, 0], Y[y[idx] == cls, 1], s=0.8, color=color, lw=0,
                         label=e_classify.CLASSES[cls].lower())
     axes[2].set(xticks=[], yticks=[], title="(c) t-SNE of the colours")
-    axes[2].legend(frameon=False, markerscale=4, loc="center")
+    axes[2].legend(frameon=False, markerscale=3, loc="upper left", bbox_to_anchor=(1.0, 1.0))
     fig.tight_layout(w_pad=0.8)
     save(fig, "fig5")
 

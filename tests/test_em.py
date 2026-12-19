@@ -59,6 +59,8 @@ def test_ridge_prevents_collapse():
 
 def test_path_loglik_increases_with_k():
     from galaxies.em import fit_path
-    fits = fit_path(three_bumps(2000), range(1, 9), n_init=2)
-    logliks = [fits[K]["loglik"] for K in range(1, 9)]
-    assert np.all(np.diff(logliks) > -1e-6 * abs(logliks[0]))
+    x = three_bumps(2000)
+    fits = fit_path(x, range(1, 13), n_init=1)
+    logliks = [fits[K]["loglik"] for K in range(1, 13)]
+    # tolerance: EM stops when it gains less than 1e-7 per point
+    assert np.all(np.diff(logliks) > -1e-5 * len(x)), np.diff(logliks)
