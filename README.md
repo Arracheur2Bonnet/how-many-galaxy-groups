@@ -68,11 +68,15 @@ tests/             checks of EM, NMF and Huber against scikit-learn, and of the 
 `galaxies/em.py` uses NumPy only; scikit-learn is used in the tests to check it (same log-likelihood and
 parameters on simulated data, same AIC and BIC). Choices worth knowing:
 
-- **Guard against collapse.** A ridge εI is added to every covariance, with ε relative to the variance of the
-  data (no component narrower than about 3 % of the overall standard deviation in parts A and B). Without it,
-  components sit on two or three galaxies and the likelihood grows without bound; part A shows it.
-- **Starts.** Several k-means++ starts, plus, when K grows by one, a start from the best fit with K − 1 whose
-  widest component is cut in two. Random starts did not converge in 1000 iterations on the SDSS redshifts.
+- **Guard against collapse.** The eigenvalues of every covariance are kept above a floor λ, relative to the
+  variance of the data (10⁻³ in parts A, B and D, so that no component is narrower than about 3 % of the overall
+  standard deviation; 10⁻⁴ in 3-D). Raising only the eigenvalues below λ is the maximum-likelihood covariance
+  under that constraint, so EM stays monotone. With a negligible floor, components sit on two or three galaxies
+  and the likelihood grows without bound; part A shows it.
+- **Starts.** Several k-means++ starts plus, when K grows by one, two starts from the best fit with K − 1: its
+  widest component cut in two, or duplicated with a tiny offset. Since EM is monotone, the duplication start keeps
+  the log-likelihood from dropping when a component is added. Random starts did not converge in 1000 iterations
+  on the SDSS redshifts.
 - **Criteria.** AIC, AICc and BIC in the "minimise" convention of scikit-learn; cross-validated held-out
   log-likelihood in part A.
 

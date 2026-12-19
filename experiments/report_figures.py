@@ -30,6 +30,9 @@ plt.rcParams.update({"font.size": 7.5, "axes.titlesize": 8, "axes.labelsize": 7.
 
 
 LABEL = {"aic": "AIC", "aicc": "AICc", "bic": "BIC"}
+# label offsets (points) for the Abell clusters of figure 3c that sit close to each other
+OFFSETS = {"A2061": ((4, -8), "left"), "A2065": ((4, -7), "left"), "A2067": ((0, 6), "center"),
+           "A2092": ((-4, 4), "right"), "A2089": ((-4, 5), "right"), "A2056": ((4, 5), "left")}
 
 
 def load(name):
@@ -55,7 +58,7 @@ def fig1_roeder():
     for K, style, label in ((3, "-", "K = 3 (BIC, CV)"), (5, "--", "K = 5 (AIC, AICc)")):
         axes[0].plot(grid, mixture_1d(grid, a["components"][str(K)]), style, color="k", lw=0.9, label=label)
     axes[0].set(xlabel="velocity (1000 km/s)", ylabel="density", title="(a) The 82 galaxies")
-    axes[0].legend(frameon=False)
+    axes[0].legend(frameon=False, loc="upper right", fontsize=6)
     ks = np.arange(1, 9)
     for name, marker in (("aic", "o"), ("aicc", "s"), ("bic", "^")):
         axes[1].plot(ks, [a["table"][str(k)][name] for k in ks], marker=marker, ms=3, lw=0.9, label=LABEL[name])
@@ -64,7 +67,7 @@ def fig1_roeder():
     width = 0.27
     for i, name in enumerate(("aic", "aicc", "bic")):
         axes[2].bar(ks + (i - 1) * width, a["subsample_counts_K1_to_K8"][name], width, label=LABEL[name])
-    axes[2].set(xlabel="K chosen", ylabel="80 % subsamples (of 200)", title="(c) Stability of the choice")
+    axes[2].set(xlabel="K chosen", ylabel="subsamples (of 200)", title="(c) Stability of the choice")
     axes[2].legend(frameon=False)
     fig.tight_layout(w_pad=1.0)
     save(fig, "fig1")
@@ -83,7 +86,7 @@ def fig2_sdss_1d():
         axes[0].fill_between(sizes, [np.percentile(k, 10) for k in ks], [np.percentile(k, 90) for k in ks],
                              color=color, alpha=0.2, lw=0)
     axes[0].axvline(82, color="0.5", ls=":", lw=0.8)
-    axes[0].text(90, 1.3, "Roeder's N", fontsize=6, color="0.4")
+    axes[0].text(92, 0.3, "Roeder's N", fontsize=6, color="0.4")
     axes[0].set(xscale="log", xlabel="number of galaxies N", ylabel="K chosen", title="(a) K grows with N")
     axes[0].legend(frameon=False, loc="upper left")
     grid = np.linspace(6, 39, 2000)
@@ -95,13 +98,12 @@ def fig2_sdss_1d():
     for K, style, crit in ((k_aic, "-", "AIC"), (k_bic, "--", "BIC")):
         total = sum(c["weight"] * norm.pdf(grid, c["mean_1000kms"], c["sd_1000kms"]) for c in b["components_full"][str(K)])
         axes[1].plot(grid, total, style, color="k", lw=0.8, label=f"mixture, K = {K} ({crit})")
-    top = axes[1].get_ylim()[1]
     near = abell[abell["z"].between(0.02, 0.13)]
-    axes[1].plot(near["z"] * C_KMS / 1000, np.full(len(near), top * 0.97), "v", color="tab:red", ms=3,
+    axes[1].plot(near["z"] * C_KMS / 1000, np.full(len(near), 0.104), "v", color="tab:red", ms=3,
                  label="Abell clusters")
-    axes[1].set(xlabel="velocity cz (1000 km/s)", ylabel="density",
-                title=f"(b) All {len(v)} SDSS main-sample galaxies of the window")
-    axes[1].legend(frameon=False, loc="upper right")
+    axes[1].set(xlabel="velocity cz (1000 km/s)", ylabel="density", ylim=(0, 0.11),
+                title=f"(b) All {len(v):,} SDSS main-sample galaxies of the window")
+    axes[1].legend(frameon=False, loc="upper left", fontsize=6)
     fig.tight_layout(w_pad=1.0)
     save(fig, "fig2")
 
@@ -136,7 +138,9 @@ def fig3_space():
         for label, (ra, dec, z, _) in found.items():
             if is_near(ra, dec, z, cl["ra"], cl["dec"], cl["z"]):
                 axes[2].scatter(gal["ra"][labels == label], gal["dec"][labels == label], s=1.2, color=colours[i % 10], lw=0)
-        axes[2].text(cl["ra"] - 0.25, cl["dec"] + 0.25, cl["name"].replace("Abell ", "A"), fontsize=5)
+        short = cl["name"].replace("Abell ", "A")
+        offset, ha = OFFSETS.get(short, ((4, 3), "left"))
+        axes[2].annotate(short, (cl["ra"], cl["dec"]), xytext=offset, textcoords="offset points", fontsize=5, ha=ha)
     axes[2].scatter(abell["ra"], abell["dec"], marker="x", color="k", s=18, lw=0.8, label="Abell clusters")
     axes[2].invert_xaxis()
     axes[2].set(xlabel="RA (deg)", ylabel="Dec (deg)", title="(c) HDBSCAN groups, 0.05 < z < 0.10")
@@ -158,8 +162,9 @@ def fig4_colour():
     for k in range(2):
         axes[0].plot(grid, comps["weights"][k] * norm.pdf(grid, comps["means"][k], comps["sds"][k]),
                      color="tab:red" if comps["means"][k] > 2.5 else "tab:blue", lw=0.9)
-    axes[0].axvline(d["boundary_two_components"], color="k", lw=0.8, label=f"equal posterior ({d['boundary_two_components']:.2f})")
-    axes[0].axvline(d["strateva_cut"], color="k", ls=":", lw=0.8, label=f"Strateva et al. cut ({d['strateva_cut']})")
+    axes[0].axvline(d["boundary_two_components"], ymax=0.7, color="k", lw=0.8,
+                    label=f"equal posterior ({d['boundary_two_components']:.2f})")
+    axes[0].axvline(d["strateva_cut"], ymax=0.7, color="k", ls=":", lw=0.8, label=f"Strateva et al. cut ({d['strateva_cut']})")
     axes[0].set(xlabel="colour $u-r$", ylabel="density", title="(a) Two colour populations")
     axes[0].legend(frameon=False, loc="upper left")
     axes[1].scatter(X2[:, 0], X2[:, 1], s=0.2, alpha=0.25, color="k", lw=0)
@@ -173,7 +178,7 @@ def fig4_colour():
                 title="(b) 2-D mixture: a tilted red sequence")
     rows = d["environment"]["by_magnitude"]
     centres = [np.mean(r["M_r"]) for r in rows]
-    for name, color, label in (("groups", "tab:red", "in a part-C group"), ("outside", "tab:blue", "outside groups")):
+    for name, color, label in (("groups", "tab:red", "in an HDBSCAN group"), ("outside", "tab:blue", "outside groups")):
         axes[2].errorbar(centres, [r[name]["red_share"] for r in rows], yerr=[r[name]["se"] for r in rows],
                          marker="o", ms=3, lw=0.9, capsize=1.5, color=color, label=label)
     axes[2].set(xlim=(-19.5, -23.2), xlabel="absolute magnitude $M_r$", ylabel="share of red galaxies",
@@ -192,7 +197,7 @@ def fig5_spectra_and_labels():
     u_r = gal.loc[ids, "u_r"].to_numpy()
     blue = h["template_bluest"]
     fig, axes = plt.subplots(1, 3, figsize=(WIDTH, 2.1), gridspec_kw={"width_ratios": [2.0, 1, 1.1]})
-    offset = 2.0
+    offset = 2.6
     for k in range(h["rank"]):
         # each template divided by its median: shapes are compared, emission lines are cut at the top
         axes[0].plot(wave, H[k] / np.median(H[k]) + offset * k, lw=0.5)
@@ -206,18 +211,21 @@ def fig5_spectra_and_labels():
     names = {blue: "emission lines, blue"}
     red = int(np.argmax(H[:, wave > 7500].mean(axis=1) / H[:, wave < 4500].mean(axis=1)))
     names[red] = "red continuum, old stars"
+    window = (wave > 6000) & (wave < 8000)
     for k in range(h["rank"]):
-        axes[0].text(6300, offset * k + 1.45, f"{k + 1}: {names.get(k, 'flat, absorption lines')}", fontsize=6)
+        # above the typical level of the curve, not above its emission lines
+        y = np.percentile((H[k] / np.median(H[k]))[window], 95) + offset * k + 0.08 * top
+        axes[0].text(6000, y, f"{k + 1}: {names.get(k, 'flat, absorption lines')}", fontsize=6, ha="left")
     axes[1].scatter(share[:, blue], u_r, s=1, alpha=0.4, color="k", lw=0)
     rho = h["links_with_colour"][str(blue)]["spearman_with_u_r"]
     axes[1].set(xlim=(0, 0.4), xlabel=f"share of template {blue + 1}", ylabel="$u-r$ (photometry)",
-                title=f"(b) Spectra vs colour ($\\rho$ = {rho:.2f})")
+                title=f"(b) Spectra vs colour ($\\rho = {rho:.2f}$)")
     X, y = e_classify.load()
     idx = np.random.default_rng(0).choice(len(X), 3000, replace=False)
     Y = TSNE(2, perplexity=30, init="pca", random_state=0).fit_transform(StandardScaler().fit_transform(X[idx]))
     for cls, color in zip(range(3), ["tab:orange", "tab:blue", "tab:green"]):
         axes[2].scatter(Y[y[idx] == cls, 0], Y[y[idx] == cls, 1], s=0.8, color=color, lw=0,
-                        label=e_classify.CLASSES[cls].lower())
+                        label=["galaxy", "star", "quasar"][cls])
     axes[2].set(xticks=[], yticks=[], title="(c) t-SNE of the colours")
     axes[2].legend(frameon=False, markerscale=3, loc="upper left", bbox_to_anchor=(1.0, 1.0))
     fig.tight_layout(w_pad=0.8)

@@ -38,7 +38,11 @@ def main():
     two = fits_1d[2]
     grid = np.linspace(0.5, 4.0, 3501)
     post_red = predict_proba(grid, two)[:, red_component(two, 0)]
-    boundary = float(grid[np.argmin(np.abs(post_red - 0.5))])
+    # the wide blue component wins again far in the red tail: the boundary that matters is the
+    # crossing between the two means
+    lo, hi = np.sort(two["means"].ravel())
+    between = (grid > lo) & (grid < hi)
+    boundary = float(grid[between][np.argmin(np.abs(post_red[between] - 0.5))])
 
     # 2. colour and luminosity together (2-D): the red sequence is tilted
     X2 = gal[["M_r", "u_r"]].to_numpy()

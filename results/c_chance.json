@@ -5,5 +5,5 @@
   "single_linkage_(FoF),_eps_=_1_Mpc_(tuned)": 3.313,
   "k-means": 3.105,
   "Ward": 2.973,
-  "Gaussian_mixture_(BIC,_K=39)": 1.089
+  "Gaussian_mixture_(BIC,_K=40)": 1.191
 }
