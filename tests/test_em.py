@@ -55,3 +55,10 @@ def test_ridge_prevents_collapse():
     model = fit_gmm(x, K=6, n_init=20)
     assert np.isfinite(model["loglik"])
     assert model["covs"].min() > 0
+
+
+def test_path_loglik_increases_with_k():
+    from galaxies.em import fit_path
+    fits = fit_path(three_bumps(2000), range(1, 9), n_init=2)
+    logliks = [fits[K]["loglik"] for K in range(1, 9)]
+    assert np.all(np.diff(logliks) > -1e-6 * abs(logliks[0]))

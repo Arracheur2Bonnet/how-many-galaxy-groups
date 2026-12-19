@@ -68,24 +68,33 @@ def random_start(X, K, rng, ridge):
     return np.full(K, 1 / K), means, covs
 
 
-def fit_once(X, K, rng, ridge, max_iter=1000, tol=1e-7, init="kmeans++"):
-    n = len(X)
-    start = kmeanspp_start if init == "kmeans++" else random_start
-    weights, means, covs = start(X, K, rng, ridge)
+def split_start(previous):
+    """Warm start for K components from the best fit with K-1: the widest component is cut in two
+    along its main axis (the lecture's 'previous fit' start, for when K changes)."""
+    weights, means, covs = previous["weights"], previous["means"], previous["covs"]
+    eigval, eigvec = np.linalg.eigh(covs)
+    k = np.argmax(weights * np.sqrt(eigval[:, -1]))
+    offset = 0.5 * np.sqrt(eigval[k, -1]) * eigvec[k, :, -1]
+    return (np.concatenate([np.delete(weights, k), [weights[k] / 2] * 2]),
+            np.vstack([np.delete(means, k, axis=0), means[k] - offset, means[k] + offset]),
+            np.concatenate([np.delete(covs, k, axis=0), covs[[k, k]]]))
+
+
+def run_em(X, weights, means, covs, ridge, max_iter=1000, tol=1e-7):
     history = []
     for _ in range(max_iter):
         resp, loglik = e_step(X, weights, means, covs)
         history.append(loglik)
         # stop when the log-likelihood gains less than tol per point
         # (scikit-learn's default is 1e-3, much looser)
-        if len(history) > 1 and history[-1] - history[-2] < tol * n:
+        if len(history) > 1 and history[-1] - history[-2] < tol * len(X):
             break
         weights, means, covs = m_step(X, resp, ridge)
     return {"weights": weights, "means": means, "covs": covs, "loglik": history[-1], "history": history}
 
 
-def fit_gmm(X, K, n_init=20, seed=0, ridge_scale=1e-6, max_iter=1000, init="kmeans++"):
-    """Best of n_init EM runs (EM only finds a local maximum).
+def fit_gmm(X, K, n_init=20, seed=0, ridge_scale=1e-6, max_iter=1000, init="kmeans++", warm=None):
+    """Best of n_init EM runs (EM only finds a local maximum), plus a split of `warm` if given.
 
     ridge_scale is relative to the total variance of the data, so the guard does not
     depend on the unit (km/s or redshift).
@@ -95,10 +104,25 @@ def fit_gmm(X, K, n_init=20, seed=0, ridge_scale=1e-6, max_iter=1000, init="kmea
         X = X[:, None]
     ridge = ridge_scale * np.trace(np.atleast_2d(np.cov(X.T))) / X.shape[1]
     rng = np.random.default_rng(seed)
-    runs = [fit_once(X, K, rng, ridge, max_iter, init=init) for _ in range(n_init)]
+    start = kmeanspp_start if init == "kmeans++" else random_start
+    starts = [start(X, K, rng, ridge) for _ in range(n_init)]
+    if warm is not None:
+        starts.append(split_start(warm))
+    runs = [run_em(X, *s, ridge, max_iter) for s in starts]
     best = max(runs, key=lambda r: r["loglik"])
     best["all_logliks"] = np.array([r["loglik"] for r in runs])
     return best
+
+
+def fit_path(X, ks, **kwargs):
+    """Fits for K = 1, 2, ... where each K also starts from the split of the best K-1 fit,
+    so the log-likelihood cannot drop when a component is added."""
+    fits, previous = {}, None
+    for K in ks:
+        previous = fit_gmm(X, K, warm=previous if previous is not None and len(previous["weights"]) == K - 1 else None,
+                           **kwargs)
+        fits[K] = previous
+    return fits
 
 
 def n_parameters(K, d):

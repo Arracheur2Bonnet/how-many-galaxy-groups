@@ -1,0 +1,6 @@
+1 {'dbscan': (9, 0), 'hdbscan': (80, 6)}
+2 {'dbscan': (5, 0), 'hdbscan': (98, 8)}
+4 {'dbscan': (5, 0), 'hdbscan': (104, 8)}
+6 {'dbscan': (2, 0), 'hdbscan': (110, 9)}
+8 {'dbscan': (5, 0), 'hdbscan': (108, 9)}
+12 {'dbscan': (3, 0), 'hdbscan': (102, 9)}

@@ -11,7 +11,7 @@ import numpy as np
 from sklearn.cluster import KMeans
 from sklearn.model_selection import KFold
 
-from galaxies.em import criteria, fit_gmm, mixture_logpdf
+from galaxies.em import criteria, fit_gmm, fit_path, mixture_logpdf
 
 ROOT = Path(__file__).resolve().parents[1]
 KS = range(1, 9)
@@ -40,8 +40,8 @@ def cv_loglik(x, K, pool, n_splits=10, repeats=5):
 
 def choice_on_subsample(args):
     xs, seed = args
-    crit = {K: criteria(fit_gmm(xs, K, n_init=10, seed=seed, ridge_scale=RIDGE)["loglik"], K, 1, len(xs))
-            for K in KS}
+    fits = fit_path(xs, KS, n_init=10, seed=seed, ridge_scale=RIDGE)
+    crit = {K: criteria(fits[K]["loglik"], K, 1, len(xs)) for K in KS}
     return {name: min(KS, key=lambda K: crit[K][name]) for name in NAMES}
 
 
@@ -56,8 +56,8 @@ def subsample_choice(x, pool, n_rep=200, frac=0.8, seed=0):
 
 def main():
     x = np.loadtxt(ROOT / "data" / "roeder_galaxies.csv", skiprows=1) / 1000  # 1000 km/s
-    fits = {K: fit_gmm(x, K, n_init=N_INIT, ridge_scale=RIDGE) for K in KS}
-    weak = {K: fit_gmm(x, K, n_init=N_INIT, ridge_scale=WEAK_RIDGE) for K in KS}
+    fits = fit_path(x, KS, n_init=N_INIT, ridge_scale=RIDGE)
+    weak = fit_path(x, KS, n_init=N_INIT, ridge_scale=WEAK_RIDGE)
     pool = ProcessPoolExecutor(WORKERS)
     table = {}
     for K, m in fits.items():

@@ -12,7 +12,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from galaxies.em import criteria, fit_gmm, mixture_logpdf
+from galaxies.em import criteria, fit_path, mixture_logpdf
 
 ROOT = Path(__file__).resolve().parents[1]
 C_KMS = 299792.458
@@ -32,14 +32,18 @@ def load_velocities():
     return gal["z"].to_numpy() * C_KMS / 1000  # 1000 km/s, the unit of part A
 
 
-def criteria_for(args):
-    x, K, n_init, seed = args
-    return criteria(fit_gmm(x, K, n_init=n_init, seed=seed, ridge_scale=RIDGE, max_iter=500)["loglik"], K, 1, len(x))
+def path_criteria(args):
+    x, k_max, n_init, seed = args
+    fits = fit_path(x, range(1, k_max + 1), n_init=n_init, seed=seed, ridge_scale=RIDGE, max_iter=500)
+    return {K: {"loglik": f["loglik"], **criteria(f["loglik"], K, 1, len(x))} for K, f in fits.items()}
+
+
+def full_path(v):
+    return fit_path(v, range(1, K_MAX_FULL + 1), n_init=5, ridge_scale=RIDGE, max_iter=1000)
 
 
 def choice(args):
-    x, seed = args
-    crit = {K: criteria_for((x, K, 3, seed)) for K in range(1, K_MAX + 1)}
+    crit = path_criteria(args)
     return {name: min(crit, key=lambda K: crit[K][name]) for name in ("aic", "bic")}
 
 
@@ -47,19 +51,20 @@ def main():
     v = load_velocities()
     rng = np.random.default_rng(0)
     pool = ProcessPoolExecutor(WORKERS)
+    full_job = pool.submit(full_path, v)  # runs while the subsamples are fitted
     by_size = {}
     for n in SIZES:
-        picks = list(pool.map(choice, [(rng.choice(v, n, replace=False), seed) for seed in range(REPEATS)]))
+        picks = list(pool.map(choice, [(rng.choice(v, n, replace=False), K_MAX, 3, seed) for seed in range(REPEATS)]))
         by_size[n] = {name: [p[name] for p in picks] for name in ("aic", "bic")}
         print(n, {name: (float(np.median(k)), min(k), max(k)) for name, k in by_size[n].items()}, flush=True)
 
-    ks_full = range(1, K_MAX_FULL + 1)
-    crit_full = dict(zip(ks_full, pool.map(criteria_for, [(v, K, 5, 0) for K in ks_full])))
+    full_fits = full_job.result()
     pool.shutdown()
+    crit_full = {K: {"loglik": f["loglik"], **criteria(f["loglik"], K, 1, len(v))} for K, f in full_fits.items()}
     best_full = {name: min(crit_full, key=lambda K: crit_full[K][name]) for name in ("aic", "bic")}
     by_size[len(v)] = {name: [best_full[name]] for name in ("aic", "bic")}
     print(len(v), best_full, flush=True)
-    full = fit_gmm(v, best_full["bic"], n_init=10, ridge_scale=RIDGE, max_iter=1000)
+    full = full_fits[best_full["bic"]]
     order = np.argsort(full["means"].ravel())
     comps = [{"weight": float(full["weights"][k]), "mean_1000kms": float(full["means"][k, 0]),
               "sd_1000kms": float(np.sqrt(full["covs"][k, 0, 0]))} for k in order]
