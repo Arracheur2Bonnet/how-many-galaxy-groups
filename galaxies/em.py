@@ -3,26 +3,33 @@
 scikit-learn is used in the tests to check this implementation, never inside it.
 """
 import numpy as np
-from scipy.special import logsumexp
+
+
+def logsumexp(a, axis):
+    # subtract the maximum before exponentiating, so that exp never overflows or underflows to 0
+    m = a.max(axis=axis, keepdims=True)
+    return (m + np.log(np.exp(a - m).sum(axis=axis, keepdims=True))).squeeze(axis)
 
 
 def log_gaussian(X, means, covs):
     """log N(x_i | mu_k, Sigma_k) for every point i and component k, shape (n, K)."""
-    n, d = X.shape
-    out = np.empty((n, len(means)))
-    for k, (mu, cov) in enumerate(zip(means, covs)):
-        L = np.linalg.cholesky(cov)
-        z = np.linalg.solve(L, (X - mu).T)
-        log_det = 2 * np.log(np.diag(L)).sum()
-        out[:, k] = -0.5 * ((z ** 2).sum(axis=0) + log_det + d * np.log(2 * np.pi))
-    return out
+    d = X.shape[1]
+    L = np.linalg.cholesky(covs)                      # (K, d, d)
+    L_inv = np.linalg.inv(L)
+    diff = X[:, None, :] - means[None, :, :]          # (n, K, d)
+    z = np.einsum("kij,nkj->nki", L_inv, diff)        # whitened residuals
+    log_det = 2 * np.log(np.diagonal(L, axis1=1, axis2=2)).sum(axis=1)
+    return -0.5 * ((z ** 2).sum(axis=2) + log_det + d * np.log(2 * np.pi))
 
 
 def e_step(X, weights, means, covs):
     """Responsibilities r_ik = p(z_i = k | x_i) and the observed log-likelihood."""
     log_joint = np.log(weights) + log_gaussian(X, means, covs)
-    log_px = logsumexp(log_joint, axis=1)
-    return np.exp(log_joint - log_px[:, None]), log_px.sum()
+    # Bayes rule computed in log space; the maximum is removed first to avoid underflow
+    m = log_joint.max(axis=1, keepdims=True)
+    joint = np.exp(log_joint - m)
+    total = joint.sum(axis=1, keepdims=True)
+    return joint / total, float((m + np.log(total)).sum())
 
 
 def m_step(X, resp, ridge):
@@ -30,34 +37,54 @@ def m_step(X, resp, ridge):
     nk = resp.sum(axis=0)
     weights = nk / n
     means = resp.T @ X / nk[:, None]
-    covs = np.empty((len(nk), d, d))
-    for k in range(len(nk)):
-        diff = X - means[k]
-        covs[k] = (resp[:, k, None] * diff).T @ diff / nk[k]
-        # ridge on the covariance: keeps a component from collapsing onto one point,
-        # where the likelihood would go to +infinity
-        covs[k] += ridge * np.eye(d)
+    diff = X[:, None, :] - means[None, :, :]
+    covs = np.einsum("nk,nki,nkj->kij", resp, diff, diff) / nk[:, None, None]
+    # ridge on the covariance: keeps a component from collapsing onto one point,
+    # where the likelihood would go to +infinity
+    covs += ridge * np.eye(d)
     return weights, means, covs
 
 
-def fit_once(X, K, rng, ridge, max_iter=1000, tol=1e-8):
-    n, d = X.shape
+def kmeanspp_start(X, K, rng, ridge):
+    """k-means++ seeds, then one M-step on the hard assignment (the lecture's usual default start)."""
+    n = len(X)
+    centres = [X[rng.integers(n)]]
+    d2 = ((X - centres[0]) ** 2).sum(axis=1)
+    for _ in range(1, K):
+        # a new centre far from the existing ones is more likely
+        centres.append(X[rng.choice(n, p=d2 / d2.sum())])
+        d2 = np.minimum(d2, ((X - centres[-1]) ** 2).sum(axis=1))
+    labels = ((X[:, None, :] - np.array(centres)[None]) ** 2).sum(axis=2).argmin(axis=1)
+    # a tiny share for every component, so a tied centre never gets an empty cluster
+    resp = np.eye(K)[labels] * (1 - 1e-6) + 1e-6 / K
+    return m_step(X, resp, ridge)
+
+
+def random_start(X, K, rng, ridge):
     # K distinct data points as centres, the overall covariance for every component:
     # a cheap, non-symmetric start (equal centres would already be a fixed point)
-    means = X[rng.choice(n, K, replace=False)]
-    covs = np.repeat(np.atleast_2d(np.cov(X.T))[None], K, axis=0) + ridge * np.eye(d)
-    weights = np.full(K, 1 / K)
+    means = X[rng.choice(len(X), K, replace=False)]
+    covs = np.repeat(np.atleast_2d(np.cov(X.T))[None], K, axis=0) + ridge * np.eye(X.shape[1])
+    return np.full(K, 1 / K), means, covs
+
+
+def fit_once(X, K, rng, ridge, max_iter=1000, tol=1e-7, init="kmeans++"):
+    n = len(X)
+    start = kmeanspp_start if init == "kmeans++" else random_start
+    weights, means, covs = start(X, K, rng, ridge)
     history = []
     for _ in range(max_iter):
         resp, loglik = e_step(X, weights, means, covs)
         history.append(loglik)
-        if len(history) > 1 and history[-1] - history[-2] < tol * abs(history[-1]):
+        # stop when the log-likelihood gains less than tol per point
+        # (scikit-learn's default is 1e-3, much looser)
+        if len(history) > 1 and history[-1] - history[-2] < tol * n:
             break
         weights, means, covs = m_step(X, resp, ridge)
     return {"weights": weights, "means": means, "covs": covs, "loglik": history[-1], "history": history}
 
 
-def fit_gmm(X, K, n_init=20, seed=0, ridge_scale=1e-6, max_iter=1000):
+def fit_gmm(X, K, n_init=20, seed=0, ridge_scale=1e-6, max_iter=1000, init="kmeans++"):
     """Best of n_init EM runs (EM only finds a local maximum).
 
     ridge_scale is relative to the total variance of the data, so the guard does not
@@ -68,7 +95,7 @@ def fit_gmm(X, K, n_init=20, seed=0, ridge_scale=1e-6, max_iter=1000):
         X = X[:, None]
     ridge = ridge_scale * np.trace(np.atleast_2d(np.cov(X.T))) / X.shape[1]
     rng = np.random.default_rng(seed)
-    runs = [fit_once(X, K, rng, ridge, max_iter) for _ in range(n_init)]
+    runs = [fit_once(X, K, rng, ridge, max_iter, init=init) for _ in range(n_init)]
     best = max(runs, key=lambda r: r["loglik"])
     best["all_logliks"] = np.array([r["loglik"] for r in runs])
     return best
