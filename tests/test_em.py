@@ -1,0 +1,57 @@
+import numpy as np
+import pytest
+from sklearn.mixture import GaussianMixture
+
+from galaxies.em import criteria, fit_gmm, mixture_logpdf, n_parameters
+
+
+def three_bumps(n=600, seed=1):
+    rng = np.random.default_rng(seed)
+    return np.concatenate([rng.normal(10, 0.5, n // 6), rng.normal(20, 1.5, n // 2), rng.normal(32, 1.0, n // 3)])
+
+
+def test_loglik_never_decreases():
+    model = fit_gmm(three_bumps(), K=3, n_init=5)
+    for run_history in [model["history"]]:
+        assert np.all(np.diff(run_history) >= -1e-8 * abs(run_history[-1]))
+
+
+def test_matches_sklearn_1d():
+    x = three_bumps()
+    ours = fit_gmm(x, K=3, n_init=10)
+    ref = GaussianMixture(3, n_init=10, random_state=0, tol=1e-10, reg_covar=1e-12).fit(x[:, None])
+    assert ours["loglik"] == pytest.approx(ref.score(x[:, None]) * len(x), rel=1e-6)
+    np.testing.assert_allclose(np.sort(ours["means"].ravel()), np.sort(ref.means_.ravel()), rtol=1e-4)
+    np.testing.assert_allclose(np.sort(ours["weights"]), np.sort(ref.weights_), atol=1e-4)
+
+
+def test_matches_sklearn_2d_full_covariance():
+    rng = np.random.default_rng(2)
+    X = np.vstack([rng.multivariate_normal([0, 0], [[1, 0.8], [0.8, 1]], 300),
+                   rng.multivariate_normal([5, 1], [[0.5, 0], [0, 2]], 200)])
+    ours = fit_gmm(X, K=2, n_init=10)
+    ref = GaussianMixture(2, n_init=10, random_state=0, tol=1e-10, reg_covar=1e-12).fit(X)
+    assert ours["loglik"] == pytest.approx(ref.score(X) * len(X), rel=1e-6)
+
+
+def test_criteria_match_sklearn_convention():
+    x = three_bumps()[:, None]
+    ref = GaussianMixture(3, n_init=5, random_state=0, tol=1e-10, reg_covar=1e-12).fit(x)
+    assert n_parameters(3, 1) == ref._n_parameters()
+    c = criteria(ref.score(x) * len(x), K=3, d=1, n=len(x))
+    assert c["bic"] == pytest.approx(ref.bic(x))
+    assert c["aic"] == pytest.approx(ref.aic(x))
+
+
+def test_held_out_density_integrates_to_one():
+    model = fit_gmm(three_bumps(), K=3, n_init=3)
+    grid = np.linspace(0, 45, 20001)
+    assert np.trapezoid(np.exp(mixture_logpdf(grid, model)), grid) == pytest.approx(1, abs=1e-4)
+
+
+def test_ridge_prevents_collapse():
+    # a duplicated point attracts a component whose variance would go to zero without the ridge
+    x = np.concatenate([three_bumps(60), np.full(3, 15.0)])
+    model = fit_gmm(x, K=6, n_init=20)
+    assert np.isfinite(model["loglik"])
+    assert model["covs"].min() > 0
