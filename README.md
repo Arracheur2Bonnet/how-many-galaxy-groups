@@ -14,7 +14,7 @@ Python 3.11 or later.
 ```
 python -m venv .venv
 .venv\Scripts\activate          (Windows)   or   source .venv/bin/activate
-pip install numpy pandas scipy matplotlib scikit-learn astropy pytest
+pip install numpy pandas scipy matplotlib scikit-learn astropy optuna lightgbm pytest
 ```
 
 ## Usage
@@ -22,17 +22,25 @@ pip install numpy pandas scipy matplotlib scikit-learn astropy pytest
 Run every command from the root of the repository.
 
 ```
-python fetch_data.py                 # downloads the data into data/ (about 10 MB, no account needed)
-python -m pytest                     # tests of the EM implementation and of the geometry
+python fetch_data.py                 # data/ : Roeder, SDSS window, Abell clusters (about 10 MB, no account needed)
+python fetch_spectra.py              # data/spectra.npz : 1,500 SDSS spectra on a rest-frame grid (about 250 MB downloaded)
+python -m pytest                     # tests of EM, NMF, Huber IRLS and of the geometry
 python -m experiments.explore        # first look at the SDSS window
 python -m experiments.a_roeder       # part A: the 82 velocities of Roeder (1990)
-python -m experiments.b_sdss_1d      # part B: the same question on about 11,000 SDSS redshifts
+python -m experiments.b_sdss_1d      # part B: the same question on 10,950 SDSS redshifts
 python -m experiments.c_3d           # part C: groups in 3-D, checked against the Abell clusters
-python -m experiments.d_colours      # part D: red and blue galaxies (needs the output of part C)
+python -m experiments.c_eps_sweep    # part C: DBSCAN and single linkage for a range of eps
+python -m experiments.d_colours      # part D: red and blue galaxies (needs part C)
+python -m experiments.e_classify     # part E: star, galaxy or quasar from colours; part G: PCA and t-SNE maps
+python -m experiments.f_photoz       # part F: redshift from colours, least squares against Huber
+python -m experiments.h_nmf          # part H: NMF of the spectra (needs fetch_spectra.py)
+python -m experiments.report_figures # the five figures of the report
 ```
 
-Each experiment writes its numbers to `results/*.json` and its figures to `figures/`.
-Part B takes about 15 minutes and part C about 20 minutes on a laptop (6 processes); the others take less than 2 minutes.
+Each experiment writes its numbers to `results/*.json` and its figures to `figures/`. On a busy laptop, set
+`OMP_NUM_THREADS=1` (and its OpenBLAS/MKL equivalents): the scripts already run several processes, and
+multithreaded linear algebra on top of them slows everything down. Parts C (3-D mixture up to K = 40) and E
+(Optuna searches) take the longest, from 20 minutes to about an hour.
 
 ## Data
 
@@ -50,6 +58,8 @@ one selection rule holds for the whole redshift range.
 ```
 galaxies/em.py     EM for Gaussian mixtures (full covariances), k-means++ and split starts, AIC/AICc/BIC
 galaxies/sky.py    sample selection, comoving 3-D positions, matching with known clusters
+galaxies/nmf.py    weighted NMF, multiplicative updates (Frobenius and Kullback-Leibler), rank by held-out entries
+galaxies/robust.py linear regression with the Huber loss, fitted by IRLS
 experiments/       one script per part of the report
 tests/             checks against scikit-learn and of the geometry
 ```
