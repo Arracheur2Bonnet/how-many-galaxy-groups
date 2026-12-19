@@ -1,8 +1,0 @@
-eps=1.00  DBSCAN:  35 groups, noise 0.89, Abell 8/10, largest 0.01132404181184669  |  single:  75 groups, Abell 9/10
-eps=1.50  DBSCAN:  83 groups, noise 0.62, Abell 9/10, largest 0.03948896631823461  |  single:  90 groups, Abell 3/10
-eps=2.00  DBSCAN:  71 groups, noise 0.45, Abell 4/10, largest 0.11788617886178862  |  single:  76 groups, Abell 1/10
-eps=2.50  DBSCAN:  59 groups, noise 0.31, Abell 1/10, largest 0.30139372822299654  |  single:  48 groups, Abell 0/10
-eps=3.00  DBSCAN:  55 groups, noise 0.20, Abell 0/10, largest 0.6332752613240418  |  single:  23 groups, Abell 0/10
-eps=3.50  DBSCAN:  27 groups, noise 0.12, Abell 0/10, largest 0.7860046457607434  |  single:  11 groups, Abell 0/10
-eps=4.00  DBSCAN:  13 groups, noise 0.07, Abell 0/10, largest 0.8921312427409989  |  single:   2 groups, Abell 0/10
-eps=4.94  DBSCAN:   2 groups, noise 0.02, Abell 0/10, largest 0.9798199767711963  |  single:   2 groups, Abell 0/10

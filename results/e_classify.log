@@ -1,7 +1,0 @@
-naive Bayes                  macro-F1 0.672  balanced acc 0.697
-LDA                          macro-F1 0.689  balanced acc 0.693
-QDA                          macro-F1 0.658  balanced acc 0.686
-mixture per class (our EM)   macro-F1 0.903  balanced acc 0.901
-logistic regression          macro-F1 0.703  balanced acc 0.696
-RBF SVM                      macro-F1 0.899  balanced acc 0.892
-LightGBM                     macro-F1 0.905  balanced acc 0.900

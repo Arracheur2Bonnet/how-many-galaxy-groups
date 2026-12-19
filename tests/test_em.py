@@ -63,4 +63,14 @@ def test_path_loglik_increases_with_k():
     fits = fit_path(x, range(1, 13), n_init=1)
     logliks = [fits[K]["loglik"] for K in range(1, 13)]
     # tolerance: EM stops when it gains less than 1e-7 per point
-    assert np.all(np.diff(logliks) > -1e-5 * len(x)), np.diff(logliks)
+    assert np.all(np.diff(logliks) > -1e-6 * len(x)), np.diff(logliks)
+
+
+def test_floor_keeps_em_monotone_on_collapsing_data():
+    # with a strong floor and a duplicated point, a ridge made the plain log-likelihood dip; the floor must not
+    x = np.concatenate([three_bumps(300), np.full(5, 15.0)])
+    model = fit_gmm(x, K=6, n_init=10, ridge_scale=1e-2)
+    h = model["history"]
+    assert np.all(np.diff(h) >= -1e-9 * abs(h[-1]))
+    eig = np.linalg.eigvalsh(model["covs"])
+    assert eig.min() >= 1e-2 * np.var(x, ddof=1) * (1 - 1e-9)

@@ -39,9 +39,12 @@ def m_step(X, resp, ridge):
     means = resp.T @ X / nk[:, None]
     diff = X[:, None, :] - means[None, :, :]
     covs = np.einsum("nk,nki,nkj->kij", resp, diff, diff) / nk[:, None, None]
-    # ridge on the covariance: keeps a component from collapsing onto one point,
-    # where the likelihood would go to +infinity
-    covs += ridge * np.eye(d)
+    # floor on the eigenvalues of each covariance: keeps a component from collapsing onto one point,
+    # where the likelihood would go to +infinity. Raising only the eigenvalues below the floor gives the
+    # maximum-likelihood covariance under the constraint "eigenvalues >= floor", so EM stays monotone
+    # (adding the floor to every eigenvalue, a ridge, would not).
+    eigval, eigvec = np.linalg.eigh(covs)
+    covs = (eigvec * np.maximum(eigval, ridge)[:, None, :]) @ np.transpose(eigvec, (0, 2, 1))
     return weights, means, covs
 
 
@@ -64,7 +67,7 @@ def random_start(X, K, rng, ridge):
     # K distinct data points as centres, the overall covariance for every component:
     # a cheap, non-symmetric start (equal centres would already be a fixed point)
     means = X[rng.choice(len(X), K, replace=False)]
-    covs = np.repeat(np.atleast_2d(np.cov(X.T))[None], K, axis=0) + ridge * np.eye(X.shape[1])
+    covs = np.repeat(np.atleast_2d(np.cov(X.T))[None], K, axis=0)
     return np.full(K, 1 / K), means, covs
 
 
@@ -72,7 +75,7 @@ def split_start(previous, spread=0.5):
     """Warm start for K components from the best fit with K-1 (the lecture's 'previous fit' start):
     the widest component is replaced by two copies with half its weight, their means moved by
     +/- spread standard deviations along its main axis. With a small spread the start has almost the
-    log-likelihood of the K-1 fit, and EM can only increase it."""
+    log-likelihood of the K-1 fit, and EM, being monotone, can only increase it."""
     weights, means, covs = previous["weights"], previous["means"], previous["covs"]
     eigval, eigvec = np.linalg.eigh(covs)
     k = np.argmax(weights * np.sqrt(eigval[:, -1]))
@@ -99,8 +102,8 @@ def fit_gmm(X, K, n_init=20, seed=0, ridge_scale=1e-6, max_iter=1000, init="kmea
     """Best of n_init EM runs (EM only finds a local maximum), plus two starts from `warm` if given:
     a split (well separated copies) and a duplication (almost identical copies).
 
-    ridge_scale is relative to the total variance of the data, so the guard does not
-    depend on the unit (km/s or redshift).
+    ridge_scale sets the eigenvalue floor relative to the mean variance of the data, so the guard does
+    not depend on the unit (km/s or redshift).
     """
     X = np.asarray(X, dtype=float)
     if X.ndim == 1:
@@ -118,8 +121,9 @@ def fit_gmm(X, K, n_init=20, seed=0, ridge_scale=1e-6, max_iter=1000, init="kmea
 
 
 def fit_path(X, ks, **kwargs):
-    """Fits for K = 1, 2, ... where each K also starts from the best K-1 fit; the duplication start
-    keeps the log-likelihood from dropping when a component is added (up to the stopping tolerance)."""
+    """Fits for K = 1, 2, ... where each K also starts from the best K-1 fit (split and duplication);
+    since EM is monotone, the duplication start keeps the log-likelihood from dropping when a component
+    is added, up to the tiny offset of the duplicate and the stopping tolerance."""
     fits, previous = {}, None
     for K in ks:
         previous = fit_gmm(X, K, warm=previous if previous is not None and len(previous["weights"]) == K - 1 else None,
