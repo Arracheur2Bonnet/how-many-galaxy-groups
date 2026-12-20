@@ -7,6 +7,8 @@ region, with the question "How many clusters of galaxies are there?". This proje
 Gaussian mixtures fitted by an EM algorithm written from scratch, then asks the same question of the
 public SDSS survey in the same part of the sky: along the line of sight (1-D), in space (3-D) and in colour.
 
+The report: [`report/AML_project_Bouazza_galaxies.pdf`](report/AML_project_Bouazza_galaxies.pdf).
+
 ## Installation
 
 Python 3.11 or later.
