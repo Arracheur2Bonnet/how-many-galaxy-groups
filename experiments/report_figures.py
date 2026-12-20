@@ -147,7 +147,7 @@ def fig3_space():
     axes[2].scatter(abell["ra"], abell["dec"], marker="x", color="k", s=18, lw=0.8, label="Abell clusters")
     axes[2].invert_xaxis()
     axes[2].set(xlabel="RA (deg)", ylabel="Dec (deg)", title="(c) HDBSCAN groups, 0.05 < z < 0.10")
-    axes[2].legend(frameon=False, loc="lower left")
+    axes[2].legend(loc="lower left", framealpha=0.9, edgecolor="none")
     fig.tight_layout(w_pad=0.8)
     save(fig, "fig3")
 
