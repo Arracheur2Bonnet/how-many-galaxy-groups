@@ -25,7 +25,7 @@ def log_gaussian(X, means, covs):
 def e_step(X, weights, means, covs):
     """Responsibilities r_ik = p(z_i = k | x_i) and the observed log-likelihood."""
     log_joint = np.log(weights) + log_gaussian(X, means, covs)
-    # Bayes rule computed in log space; the maximum is removed first to avoid underflow
+    # Bayes rule in log space, same trick as logsumexp
     m = log_joint.max(axis=1, keepdims=True)
     joint = np.exp(log_joint - m)
     total = joint.sum(axis=1, keepdims=True)
@@ -123,9 +123,7 @@ def fit_gmm(X, K, n_init=20, seed=0, floor_scale=1e-6, max_iter=1000, init="kmea
 
 
 def fit_path(X, ks, **kwargs):
-    """Fits for K = 1, 2, ... where each K also starts from the best K-1 fit (split and duplication);
-    since EM is monotone, the duplication start keeps the log-likelihood from dropping when a component
-    is added, up to the tiny offset of the duplicate and the stopping tolerance."""
+    """Fits for K = 1, 2, ..., each K also started from the best K-1 fit (see fit_gmm)."""
     fits, previous = {}, None
     for K in ks:
         previous = fit_gmm(X, K, warm=previous if previous is not None and len(previous["weights"]) == K - 1 else None,

@@ -50,8 +50,8 @@ multithreaded linear algebra on top of them slows everything down. Parts C (3-D 
 | File | Source | Content |
 |---|---|---|
 | `data/roeder_galaxies.csv` | Rdatasets, `MASS::galaxies` | 82 velocities (km/s) |
-| `data/sdss_crb.csv` | SDSS DR18, SkyServer SQL | every object with a reliable spectroscopic redshift in RA 225–240°, Dec 25–35° (44,775 objects): position, redshift, class, magnitudes, Galactic extinction |
-| `data/abell_crb.csv` | NASA/IPAC Extragalactic Database | the 23 Abell clusters of the window, used only to check part C |
+| `data/sdss_crb.csv` | SDSS DR18, SkyServer SQL | every object with a reliable spectroscopic redshift in RA 225-240 deg, Dec 25-35 deg (44,775 objects): position, redshift, class, magnitudes, Galactic extinction |
+| `data/abell_crb.csv` | NASA/IPAC Extragalactic Database | the 23 Abell clusters of the window, used to check parts B and C, and to set eps for the two baselines marked as tuned |
 
 The SQL query is in `fetch_data.py`. Only the SDSS main galaxy sample (Petrosian r < 17.77) is used, so that
 one selection rule holds for the whole redshift range.
@@ -68,19 +68,22 @@ tests/             checks of EM, NMF and Huber against scikit-learn, and of the 
 ```
 
 `galaxies/em.py` uses NumPy only; scikit-learn is used in the tests to check it (same log-likelihood and
-parameters on simulated data, same AIC and BIC). Choices worth knowing:
+parameters on simulated data, same AIC and BIC).
 
-- **Guard against collapse.** The eigenvalues of every covariance are kept above a floor λ, relative to the
-  variance of the data (10⁻³ in parts A, B, D and E, so that no component is narrower than about 3 % of the overall
-  standard deviation; 10⁻⁴ in 3-D). Raising only the eigenvalues below λ is the maximum-likelihood covariance
-  under that constraint, so EM stays monotone. With a negligible floor, components sit on two or three galaxies
-  and the likelihood grows without bound; part A shows it.
-- **Starts.** Several k-means++ starts plus, when K grows by one, two starts from the best fit with K − 1: its
-  widest component cut in two, or duplicated with a tiny offset. Since EM is monotone, the duplication start keeps
-  the log-likelihood from dropping when a component is added. Random starts did not converge in 1000 iterations
-  on the SDSS redshifts.
-- **Criteria.** AIC, AICc and BIC in the "minimise" convention of scikit-learn; cross-validated held-out
-  log-likelihood in part A.
+The likelihood of a mixture has no maximum: a component can shrink onto two or three galaxies and its
+likelihood grows without bound (part A shows it). To prevent this, the eigenvalues of every covariance are kept
+above a floor, set relative to the variance of the data: 1e-3 in parts A, B, D and E, so no component is narrower
+than about 3 % of the overall standard deviation, and 1e-4 in 3-D. I first used a ridge (adding a constant to the
+diagonal), but then EM is not monotone anymore. Raising only the eigenvalues below the floor gives the
+maximum-likelihood covariance under that constraint, so EM stays monotone.
+
+Random starts did not converge in 1000 iterations on the SDSS redshifts. Each fit therefore keeps the best of
+several k-means++ starts, plus two starts from the best fit with K-1 components: one cuts its widest component in
+two, the other duplicates it with a tiny offset. With only the first two kinds of start, the best log-likelihood
+sometimes dropped when K grew; the duplicated start prevents that, since EM cannot go below where it starts.
+
+The criteria AIC, AICc and BIC follow the scikit-learn convention (lower is better). Part A also uses the
+cross-validated held-out log-likelihood.
 
 ## Limits
 
