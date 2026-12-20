@@ -80,21 +80,22 @@
         "chance_recovered": 0.048
       },
       "hdbscan": {
-        "n_clusters": 80,
-        "noise_share": 0.5107433217189314,
-        "abell_recovered": 6,
+        "n_clusters": 82,
+        "noise_share": 0.545150987224158,
+        "abell_recovered": 7,
         "abell_total": 10,
-        "found_matching_an_abell": 6,
-        "median_size": 19.0,
+        "found_matching_an_abell": 8,
+        "median_size": 22.0,
         "recovered_names": [
           "Abell 2056",
           "Abell 2061",
           "Abell 2065",
           "Abell 2067",
           "Abell 2089",
-          "Abell 2092"
+          "Abell 2092",
+          "Abell 2142"
         ],
-        "chance_recovered": 0.587
+        "chance_recovered": 0.606
       }
     },
     "2": {
@@ -110,8 +111,8 @@
         "chance_recovered": 0.018
       },
       "hdbscan": {
-        "n_clusters": 98,
-        "noise_share": 0.5161149825783972,
+        "n_clusters": 103,
+        "noise_share": 0.5246806039488966,
         "abell_recovered": 8,
         "abell_total": 10,
         "found_matching_an_abell": 8,
@@ -126,7 +127,7 @@
           "Abell 2092",
           "Abell 2142"
         ],
-        "chance_recovered": 0.713
+        "chance_recovered": 0.739
       }
     },
     "4": {
@@ -143,11 +144,11 @@
       },
       "hdbscan": {
         "n_clusters": 104,
-        "noise_share": 0.5130662020905923,
+        "noise_share": 0.5132113821138211,
         "abell_recovered": 8,
         "abell_total": 10,
         "found_matching_an_abell": 7,
-        "median_size": 19.5,
+        "median_size": 19.0,
         "recovered_names": [
           "Abell 2022",
           "Abell 2056",
@@ -158,7 +159,7 @@
           "Abell 2092",
           "Abell 2142"
         ],
-        "chance_recovered": 0.776
+        "chance_recovered": 0.782
       }
     },
     "6": {
@@ -175,7 +176,7 @@
       },
       "hdbscan": {
         "n_clusters": 110,
-        "noise_share": 0.5087108013937283,
+        "noise_share": 0.5091463414634146,
         "abell_recovered": 9,
         "abell_total": 10,
         "found_matching_an_abell": 9,
@@ -191,7 +192,7 @@
           "Abell 2092",
           "Abell 2142"
         ],
-        "chance_recovered": 0.814
+        "chance_recovered": 0.818
       }
     },
     "8": {
@@ -207,12 +208,12 @@
         "chance_recovered": 0.022
       },
       "hdbscan": {
-        "n_clusters": 108,
-        "noise_share": 0.4676248548199768,
+        "n_clusters": 111,
+        "noise_share": 0.47110917537746805,
         "abell_recovered": 9,
         "abell_total": 10,
         "found_matching_an_abell": 8,
-        "median_size": 22.0,
+        "median_size": 21.0,
         "recovered_names": [
           "Abell 2022",
           "Abell 2056",
@@ -224,7 +225,7 @@
           "Abell 2092",
           "Abell 2142"
         ],
-        "chance_recovered": 0.812
+        "chance_recovered": 0.834
       }
     },
     "12": {
@@ -240,12 +241,12 @@
         "chance_recovered": 0.019
       },
       "hdbscan": {
-        "n_clusters": 102,
-        "noise_share": 0.4648664343786295,
+        "n_clusters": 104,
+        "noise_share": 0.4612369337979094,
         "abell_recovered": 9,
         "abell_total": 10,
         "found_matching_an_abell": 8,
-        "median_size": 20.0,
+        "median_size": 19.5,
         "recovered_names": [
           "Abell 2022",
           "Abell 2056",
@@ -257,7 +258,7 @@
           "Abell 2092",
           "Abell 2142"
         ],
-        "chance_recovered": 0.782
+        "chance_recovered": 0.793
       }
     }
   },
@@ -266,7 +267,7 @@
   "methods": {
     "HDBSCAN": {
       "n_clusters": 110,
-      "noise_share": 0.5087108013937283,
+      "noise_share": 0.5091463414634146,
       "abell_recovered": 9,
       "abell_total": 10,
       "found_matching_an_abell": 9,
@@ -282,7 +283,7 @@
         "Abell 2092",
         "Abell 2142"
       ],
-      "chance_recovered": 0.814
+      "chance_recovered": 0.818
     },
     "DBSCAN, eps at the 10-NN knee": {
       "n_clusters": 2,
@@ -312,7 +313,7 @@
         "Abell 2092",
         "Abell 2142"
       ],
-      "chance_recovered": 0.623
+      "chance_recovered": 0.621
     },
     "single linkage (FoF), eps = 1 Mpc (tuned)": {
       "n_clusters": 75,
@@ -337,12 +338,13 @@
     "k-means": {
       "n_clusters": 110,
       "noise_share": 0.0,
-      "abell_recovered": 8,
+      "abell_recovered": 9,
       "abell_total": 10,
-      "found_matching_an_abell": 8,
-      "median_size": 56.0,
+      "found_matching_an_abell": 10,
+      "median_size": 55.0,
       "recovered_names": [
         "Abell 2022",
+        "Abell 2056",
         "Abell 2061",
         "Abell 2065",
         "Abell 2067",
@@ -351,7 +353,7 @@
         "Abell 2092",
         "Abell 2142"
       ],
-      "chance_recovered": 0.808
+      "chance_recovered": 0.798
     },
     "Ward": {
       "n_clusters": 110,
@@ -378,66 +380,66 @@
       "abell_recovered": 4,
       "abell_total": 10,
       "found_matching_an_abell": 3,
-      "median_size": 152.0,
+      "median_size": 165.0,
       "recovered_names": [
         "Abell 2061",
-        "Abell 2065",
         "Abell 2067",
+        "Abell 2089",
         "Abell 2142"
       ],
-      "chance_recovered": 0.285
+      "chance_recovered": 0.312
     }
   },
   "gmm_bic": {
     "1": 167952.3635208602,
-    "2": 165187.95764832207,
-    "3": 164363.58745353908,
-    "4": 163477.56403392306,
-    "5": 163046.3460974744,
-    "6": 162407.24944704145,
-    "7": 162006.49156683675,
-    "8": 161610.01984851228,
-    "9": 161018.6369867311,
-    "10": 160617.64122106234,
-    "11": 160259.83848362757,
-    "12": 159981.31571650124,
-    "13": 159833.89056580572,
-    "14": 159705.28333494568,
-    "15": 159466.16306058172,
-    "16": 159214.54800957663,
-    "17": 158776.9448957353,
-    "18": 158531.30789637545,
-    "19": 158459.6387624188,
-    "20": 158057.6966226326,
-    "21": 158015.21762418255,
-    "22": 157909.53032987818,
-    "23": 157783.7073769101,
-    "24": 157613.584243285,
-    "25": 157562.08357375045,
-    "26": 157421.54994553918,
-    "27": 157422.843385856,
-    "28": 157405.83128217974,
-    "29": 157341.52145198296,
-    "30": 157190.93927828738,
-    "31": 156988.84519446743,
-    "32": 156963.22339007724,
-    "33": 156737.0747210523,
-    "34": 156735.5846221747,
-    "35": 156726.78917463523,
-    "36": 156662.44918600397,
-    "37": 156461.37884093254,
-    "38": 156360.40285689422,
-    "39": 156339.1907273952,
-    "40": 156294.95409222168
+    "2": 165187.95759807684,
+    "3": 164363.5874535935,
+    "4": 163477.5640339225,
+    "5": 162990.62743079787,
+    "6": 162447.8039280109,
+    "7": 161847.46379759983,
+    "8": 161302.78762465258,
+    "9": 161043.0633578766,
+    "10": 160795.20259798778,
+    "11": 160457.07028066806,
+    "12": 160094.62158386552,
+    "13": 159719.54414400764,
+    "14": 159521.03764467302,
+    "15": 159127.81296152232,
+    "16": 158894.20290878558,
+    "17": 158820.6068984204,
+    "18": 158657.33790706072,
+    "19": 158551.73331333054,
+    "20": 158345.8219089578,
+    "21": 158151.47471634232,
+    "22": 158117.3934962434,
+    "23": 157956.58574739815,
+    "24": 157795.38308653835,
+    "25": 157546.193801675,
+    "26": 157463.75564547008,
+    "27": 157360.19630000243,
+    "28": 157256.8628054176,
+    "29": 157195.24940637194,
+    "30": 157210.75076488958,
+    "31": 156874.9669464083,
+    "32": 156666.12058711876,
+    "33": 156617.84257283038,
+    "34": 156637.79690239913,
+    "35": 156498.01735235463,
+    "36": 156371.55614443708,
+    "37": 156382.11118303725,
+    "38": 156343.87229016767,
+    "39": 156322.6286593123,
+    "40": 156310.0565958342
   },
   "k_gmm": 40,
   "volume_limited": {
-    "n_clusters": 69,
-    "noise_share": 0.49002493765586036,
+    "n_clusters": 70,
+    "noise_share": 0.49584372402327515,
     "abell_recovered": 9,
     "abell_total": 10,
     "found_matching_an_abell": 8,
-    "median_size": 21.0,
+    "median_size": 20.0,
     "recovered_names": [
       "Abell 2022",
       "Abell 2056",
@@ -449,7 +451,7 @@
       "Abell 2092",
       "Abell 2142"
     ],
-    "chance_recovered": 0.547,
+    "chance_recovered": 0.556,
     "n_galaxies": 4812
   },
   "m_r_limit": -20.6

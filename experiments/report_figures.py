@@ -127,7 +127,7 @@ def fig3_space():
     axes[1].axhline(c["methods"]["HDBSCAN"]["abell_recovered"], color="tab:red", ls="--", lw=0.9,
                     label="HDBSCAN (no $\\varepsilon$)")
     axes[1].axvline(c["eps_chosen"], color="0.5", ls=":", lw=0.8)
-    axes[1].text(c["eps_chosen"] - 0.08, 9.6, "10-NN knee", fontsize=6, color="0.4", ha="right", va="top")
+    axes[1].text(c["eps_chosen"] - 0.06, 5, "10-NN knee", fontsize=6, color="0.4", rotation=90, ha="right", va="center")
     axes[1].set(xlabel="$\\varepsilon$ (Mpc)", ylabel="Abell recovered (of 10)", ylim=(-0.4, 10.4),
                 title=f"(b) Recovery against $\\varepsilon$ (squash {c['squash_chosen']})")
     axes[1].legend(frameon=False, loc="center right")

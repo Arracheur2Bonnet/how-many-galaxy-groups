@@ -1,9 +1,9 @@
 {
-  "HDBSCAN": 3.767,
-  "DBSCAN,_eps_at_the_10-NN_knee": 0.001,
-  "DBSCAN,_eps_=_1.5_Mpc_(tuned)": 3.311,
-  "single_linkage_(FoF),_eps_=_1_Mpc_(tuned)": 3.313,
-  "k-means": 3.105,
-  "Ward": 2.973,
-  "Gaussian_mixture_(BIC,_K=40)": 1.191
+  "HDBSCAN": 3.713,
+  "DBSCAN,_eps_at_the_10-NN_knee": 0.005,
+  "DBSCAN,_eps_=_1.5_Mpc_(tuned)": 3.295,
+  "single_linkage_(FoF),_eps_=_1_Mpc_(tuned)": 3.304,
+  "k-means": 2.854,
+  "Ward": 2.921,
+  "Gaussian_mixture_(BIC,_K=40)": 1.119
 }

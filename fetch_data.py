@@ -28,6 +28,7 @@ SELECT s.specobjid, s.ra, s.dec, s.z, s.zErr, s.class, s.subClass, s.plate, s.mj
        p.petroMag_r, p.extinction_u, p.extinction_g, p.extinction_r, p.extinction_i, p.extinction_z
 FROM SpecObj s JOIN PhotoObj p ON s.bestobjid = p.objid
 WHERE s.zWarning = 0 AND s.ra BETWEEN 225 AND 240 AND s.dec BETWEEN 25 AND 35
+ORDER BY s.specobjid
 """
 
 

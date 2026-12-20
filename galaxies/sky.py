@@ -13,7 +13,8 @@ WINDOW_CENTRE = (232.5, 30.0)  # RA, Dec of the centre of the Corona Borealis wi
 def main_sample(z_min, z_max):
     """Galaxies of the SDSS main sample (Petrosian r < 17.77) in a redshift range, with
     magnitudes corrected for the dust of our own galaxy."""
-    df = pd.read_csv(DATA / "sdss_crb.csv")
+    # sorted, because HDBSCAN and the saved labels depend on the order of the rows
+    df = pd.read_csv(DATA / "sdss_crb.csv").sort_values("specobjid")
     gal = df[(df["class"] == "GALAXY") & (df["petroMag_r"] < 17.77) & df["z"].between(z_min, z_max)].copy()
     for band, ext in zip(["u", "g", "r", "i", "zmag"], ["u", "g", "r", "i", "z"]):
         gal[band + "0"] = gal[band] - gal["extinction_" + ext]

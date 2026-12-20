@@ -1,11 +1,11 @@
 {
   "5": {
-    "n_clusters": 275,
-    "noise_share": 0.3403019744483159,
+    "n_clusters": 276,
+    "noise_share": 0.34102787456445993,
     "abell_recovered": 9,
     "abell_total": 10,
     "found_matching_an_abell": 11,
-    "median_size": 11.0,
+    "median_size": 10.0,
     "recovered_names": [
       "Abell 2022",
       "Abell 2056",
@@ -17,16 +17,16 @@
       "Abell 2092",
       "Abell 2142"
     ],
-    "chance_recovered": 1.797,
-    "chance_galaxies": 5.735
+    "chance_recovered": 1.8,
+    "chance_galaxies": 5.761
   },
   "10": {
-    "n_clusters": 109,
-    "noise_share": 0.5037746806039489,
+    "n_clusters": 110,
+    "noise_share": 0.5091463414634146,
     "abell_recovered": 9,
     "abell_total": 10,
     "found_matching_an_abell": 9,
-    "median_size": 20.0,
+    "median_size": 21.0,
     "recovered_names": [
       "Abell 2022",
       "Abell 2056",
@@ -39,11 +39,11 @@
       "Abell 2142"
     ],
     "chance_recovered": 0.818,
-    "chance_galaxies": 3.658
+    "chance_galaxies": 3.713
   },
   "20": {
     "n_clusters": 34,
-    "noise_share": 0.6081591173054588,
+    "noise_share": 0.60801393728223,
     "abell_recovered": 8,
     "abell_total": 10,
     "found_matching_an_abell": 7,
@@ -59,11 +59,11 @@
       "Abell 2142"
     ],
     "chance_recovered": 0.262,
-    "chance_galaxies": 1.86
+    "chance_galaxies": 1.887
   },
   "40": {
     "n_clusters": 18,
-    "noise_share": 0.6023519163763066,
+    "noise_share": 0.6017711962833914,
     "abell_recovered": 7,
     "abell_total": 10,
     "found_matching_an_abell": 6,
@@ -77,7 +77,7 @@
       "Abell 2089",
       "Abell 2092"
     ],
-    "chance_recovered": 0.135,
-    "chance_galaxies": 1.133
+    "chance_recovered": 0.136,
+    "chance_galaxies": 1.132
   }
 }
