@@ -32,7 +32,7 @@ def e_step(X, weights, means, covs):
     return joint / total, float((m + np.log(total)).sum())
 
 
-def m_step(X, resp, ridge):
+def m_step(X, resp, floor):
     n, d = X.shape
     nk = resp.sum(axis=0)
     weights = nk / n
@@ -44,11 +44,11 @@ def m_step(X, resp, ridge):
     # maximum-likelihood covariance under the constraint "eigenvalues >= floor", so EM stays monotone
     # (adding the floor to every eigenvalue, a ridge, would not).
     eigval, eigvec = np.linalg.eigh(covs)
-    covs = (eigvec * np.maximum(eigval, ridge)[:, None, :]) @ np.transpose(eigvec, (0, 2, 1))
+    covs = (eigvec * np.maximum(eigval, floor)[:, None, :]) @ np.transpose(eigvec, (0, 2, 1))
     return weights, means, covs
 
 
-def kmeanspp_start(X, K, rng, ridge):
+def kmeanspp_start(X, K, rng, floor):
     """k-means++ seeds, then one M-step on the hard assignment (the lecture's usual default start)."""
     n = len(X)
     centres = [X[rng.integers(n)]]
@@ -60,10 +60,10 @@ def kmeanspp_start(X, K, rng, ridge):
     labels = ((X[:, None, :] - np.array(centres)[None]) ** 2).sum(axis=2).argmin(axis=1)
     # a tiny share for every component, so a tied centre never gets an empty cluster
     resp = np.eye(K)[labels] * (1 - 1e-6) + 1e-6 / K
-    return m_step(X, resp, ridge)
+    return m_step(X, resp, floor)
 
 
-def random_start(X, K, rng, ridge):
+def random_start(X, K, rng, floor):
     # K distinct data points as centres, the overall covariance for every component:
     # a cheap, non-symmetric start (equal centres would already be a fixed point)
     means = X[rng.choice(len(X), K, replace=False)]
@@ -85,7 +85,7 @@ def split_start(previous, spread=0.5):
             np.concatenate([np.delete(covs, k, axis=0), covs[[k, k]]]))
 
 
-def run_em(X, weights, means, covs, ridge, max_iter=1000, tol=1e-7):
+def run_em(X, weights, means, covs, floor, max_iter=1000, tol=1e-7):
     history = []
     for _ in range(max_iter):
         resp, loglik = e_step(X, weights, means, covs)
@@ -94,27 +94,27 @@ def run_em(X, weights, means, covs, ridge, max_iter=1000, tol=1e-7):
         # (scikit-learn's default is 1e-3, much looser)
         if len(history) > 1 and history[-1] - history[-2] < tol * len(X):
             break
-        weights, means, covs = m_step(X, resp, ridge)
+        weights, means, covs = m_step(X, resp, floor)
     return {"weights": weights, "means": means, "covs": covs, "loglik": history[-1], "history": history}
 
 
-def fit_gmm(X, K, n_init=20, seed=0, ridge_scale=1e-6, max_iter=1000, init="kmeans++", warm=None):
+def fit_gmm(X, K, n_init=20, seed=0, floor_scale=1e-6, max_iter=1000, init="kmeans++", warm=None):
     """Best of n_init EM runs (EM only finds a local maximum), plus two starts from `warm` if given:
     a split (well separated copies) and a duplication (almost identical copies).
 
-    ridge_scale sets the eigenvalue floor relative to the mean variance of the data, so the guard does
+    floor_scale sets the eigenvalue floor relative to the mean variance of the data, so the guard does
     not depend on the unit (km/s or redshift).
     """
     X = np.asarray(X, dtype=float)
     if X.ndim == 1:
         X = X[:, None]
-    ridge = ridge_scale * np.trace(np.atleast_2d(np.cov(X.T))) / X.shape[1]
+    floor = floor_scale * np.trace(np.atleast_2d(np.cov(X.T))) / X.shape[1]
     rng = np.random.default_rng(seed)
     start = kmeanspp_start if init == "kmeans++" else random_start
-    starts = [start(X, K, rng, ridge) for _ in range(n_init)]
+    starts = [start(X, K, rng, floor) for _ in range(n_init)]
     if warm is not None:
         starts += [split_start(warm, 0.5), split_start(warm, 0.05)]
-    runs = [run_em(X, *s, ridge, max_iter) for s in starts]
+    runs = [run_em(X, *s, floor, max_iter) for s in starts]
     best = max(runs, key=lambda r: r["loglik"])
     best["all_logliks"] = np.array([r["loglik"] for r in runs])
     return best

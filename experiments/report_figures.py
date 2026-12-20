@@ -55,9 +55,10 @@ def fig1_roeder():
     fig, axes = plt.subplots(1, 3, figsize=(WIDTH, 1.9))
     grid = np.linspace(7, 36, 800)
     axes[0].hist(x, bins=np.arange(7, 36.5, 0.75), density=True, color="0.82")
-    for K, style, label in ((3, "-", "K = 3 (BIC, CV)"), (5, "--", "K = 5 (AIC, AICc)")):
+    for K, style, label in ((3, "-", "K = 3 (BIC, CV)"), (5, "--", "K = 5 (AICc)")):
         axes[0].plot(grid, mixture_1d(grid, a["components"][str(K)]), style, color="k", lw=0.9, label=label)
-    axes[0].set(xlabel="velocity (1000 km/s)", ylabel="density", title="(a) The 82 galaxies")
+    axes[0].set(xlabel="velocity (1000 km/s)", ylabel="density", title="(a) The 82 galaxies", ylim=(0, 0.36))
+    # headroom above the curves, so the legend sits on empty space
     axes[0].legend(frameon=False, loc="upper right", fontsize=6)
     ks = np.arange(1, 9)
     for name, marker in (("aic", "o"), ("aicc", "s"), ("bic", "^")):
@@ -99,11 +100,11 @@ def fig2_sdss_1d():
         total = sum(c["weight"] * norm.pdf(grid, c["mean_1000kms"], c["sd_1000kms"]) for c in b["components_full"][str(K)])
         axes[1].plot(grid, total, style, color="k", lw=0.8, label=f"mixture, K = {K} ({crit})")
     near = abell[abell["z"].between(0.02, 0.13)]
-    axes[1].plot(near["z"] * C_KMS / 1000, np.full(len(near), 0.104), "v", color="tab:red", ms=3,
+    axes[1].plot(near["z"] * C_KMS / 1000, np.full(len(near), 0.117), "v", color="tab:red", ms=3,
                  label="Abell clusters")
-    axes[1].set(xlabel="velocity cz (1000 km/s)", ylabel="density", ylim=(0, 0.11),
+    axes[1].set(xlabel="velocity cz (1000 km/s)", ylabel="density", ylim=(0, 0.125),
                 title=f"(b) All {len(v):,} SDSS main-sample galaxies of the window")
-    axes[1].legend(frameon=False, loc="upper left", fontsize=6)
+    axes[1].legend(frameon=False, loc="upper left", fontsize=6, bbox_to_anchor=(0, 0.9))
     fig.tight_layout(w_pad=1.0)
     save(fig, "fig2")
 
@@ -153,7 +154,7 @@ def fig4_colour():
     d = load("d_colours")
     gal = d_colours.colour_sample(0.02, 0.13)
     X2 = gal[["M_r", "u_r"]].to_numpy()
-    two_2d = fit_path(X2, range(1, 3), n_init=10, ridge_scale=1e-3)[2]
+    two_2d = fit_path(X2, range(1, 3), n_init=10, floor_scale=1e-3)[2]
     red = int(np.argmax(two_2d["means"][:, 1]))
     fig, axes = plt.subplots(1, 3, figsize=(WIDTH, 2.0))
     grid = np.linspace(0.5, 4.0, 800)
@@ -165,7 +166,7 @@ def fig4_colour():
     axes[0].axvline(d["boundary_two_components"], ymax=0.7, color="k", lw=0.8,
                     label=f"equal posterior ({d['boundary_two_components']:.2f})")
     axes[0].axvline(d["strateva_cut"], ymax=0.7, color="k", ls=":", lw=0.8, label=f"Strateva et al. cut ({d['strateva_cut']})")
-    axes[0].set(xlabel="colour $u-r$", ylabel="density", title="(a) Two colour populations")
+    axes[0].set(xlabel="colour $u-r$", ylabel="density", title="(a) Two colour populations", ylim=(0, 1.65))
     axes[0].legend(frameon=False, loc="upper left")
     axes[1].scatter(X2[:, 0], X2[:, 1], s=0.2, alpha=0.25, color="k", lw=0)
     for k in range(2):
@@ -215,7 +216,8 @@ def fig5_spectra_and_labels():
     for k in range(h["rank"]):
         # above the typical level of the curve, not above its emission lines
         y = np.percentile((H[k] / np.median(H[k]))[window], 95) + offset * k + 0.08 * top
-        axes[0].text(6000, y, f"{k + 1}: {names.get(k, 'flat, absorption lines')}", fontsize=6, ha="left")
+        axes[0].text(6000, y, f"{k + 1}: {names.get(k, 'flat, absorption lines')}", fontsize=6, ha="left", zorder=5,
+                     bbox=dict(facecolor="white", edgecolor="none", pad=0.4))
     axes[1].scatter(share[:, blue], u_r, s=1, alpha=0.4, color="k", lw=0)
     rho = h["links_with_colour"][str(blue)]["spearman_with_u_r"]
     axes[1].set(xlim=(0, 0.4), xlabel=f"share of template {blue + 1}", ylabel="$u-r$ (photometry)",

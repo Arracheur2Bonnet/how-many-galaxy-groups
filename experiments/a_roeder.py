@@ -20,14 +20,14 @@ WORKERS = 6
 # Variance floor relative to the variance of the data: no component narrower than about
 # 3 % of the overall standard deviation (here ~140 km/s). The weak guard is kept to show
 # what happens when components are free to sit on two or three galaxies.
-RIDGE = 1e-3
-WEAK_RIDGE = 1e-6
+FLOOR = 1e-3
+WEAK_FLOOR = 1e-6
 NAMES = ("aic", "aicc", "bic")
 
 
 def heldout_score(args):
     x, train, test, K, seed = args
-    return mixture_logpdf(x[test], fit_gmm(x[train], K, n_init=10, seed=seed, ridge_scale=RIDGE)).mean()
+    return mixture_logpdf(x[test], fit_gmm(x[train], K, n_init=10, seed=seed, floor_scale=FLOOR)).mean()
 
 
 def cv_loglik(x, K, pool, n_splits=10, repeats=5):
@@ -40,7 +40,7 @@ def cv_loglik(x, K, pool, n_splits=10, repeats=5):
 
 def choice_on_subsample(args):
     xs, seed = args
-    fits = fit_path(xs, KS, n_init=10, seed=seed, ridge_scale=RIDGE)
+    fits = fit_path(xs, KS, n_init=10, seed=seed, floor_scale=FLOOR)
     crit = {K: criteria(fits[K]["loglik"], K, 1, len(xs)) for K in KS}
     return {name: min(KS, key=lambda K: crit[K][name]) for name in NAMES}
 
@@ -56,8 +56,8 @@ def subsample_choice(x, pool, n_rep=200, frac=0.8, seed=0):
 
 def main():
     x = np.loadtxt(ROOT / "data" / "roeder_galaxies.csv", skiprows=1) / 1000  # 1000 km/s
-    fits = fit_path(x, KS, n_init=N_INIT, ridge_scale=RIDGE)
-    weak = fit_path(x, KS, n_init=N_INIT, ridge_scale=WEAK_RIDGE)
+    fits = fit_path(x, KS, n_init=N_INIT, floor_scale=FLOOR)
+    weak = fit_path(x, KS, n_init=N_INIT, floor_scale=WEAK_FLOOR)
     pool = ProcessPoolExecutor(WORKERS)
     table = {}
     for K, m in fits.items():
@@ -77,7 +77,7 @@ def main():
     stability = subsample_choice(x, pool)
     pool.shutdown()
 
-    out = {"n": len(x), "ridge_scale": RIDGE, "table": table, "best": best, "best_with_weak_guard": best_weak,
+    out = {"n": len(x), "floor_scale": FLOOR, "table": table, "best": best, "best_with_weak_guard": best_weak,
            "subsample_counts_K1_to_K8": stability,
            "components": {K: {"weights": fits[K]["weights"].tolist(), "means": fits[K]["means"].ravel().tolist(),
                               "sds": np.sqrt(fits[K]["covs"].ravel()).tolist()} for K in KS}}

@@ -84,7 +84,7 @@ def main():
     labels["k-means"] = KMeans(n_groups, n_init=10, random_state=0).fit_predict(X)
     labels["Ward"] = fcluster(linkage(X, "ward"), t=n_groups, criterion="maxclust")
     ks = range(1, 41)
-    gmm_fits = fit_path(X, ks, n_init=3, ridge_scale=1e-4, max_iter=300)
+    gmm_fits = fit_path(X, ks, n_init=3, floor_scale=1e-4, max_iter=300)
     gmm_bic = {K: criteria(f["loglik"], K, 3, len(X))["bic"] for K, f in gmm_fits.items()}
     k_gmm = min(gmm_bic, key=gmm_bic.get)
     labels[f"Gaussian mixture (BIC, K={k_gmm})"] = predict_proba(X, gmm_fits[k_gmm]).argmax(axis=1)

@@ -32,7 +32,7 @@ def main():
     u_r = gal["u_r"].to_numpy()
 
     # 1. how many colour groups? (1-D)
-    fits_1d = fit_path(u_r, KS, n_init=10, ridge_scale=1e-3)
+    fits_1d = fit_path(u_r, KS, n_init=10, floor_scale=1e-3)
     crit_1d = {K: criteria(f["loglik"], K, 1, len(u_r)) for K, f in fits_1d.items()}
     best_1d = {name: min(KS, key=lambda K: crit_1d[K][name]) for name in ("aic", "bic")}
     two = fits_1d[2]
@@ -46,7 +46,7 @@ def main():
 
     # 2. colour and luminosity together (2-D): the red sequence is tilted
     X2 = gal[["M_r", "u_r"]].to_numpy()
-    fits_2d = fit_path(X2, KS, n_init=10, ridge_scale=1e-3)
+    fits_2d = fit_path(X2, KS, n_init=10, floor_scale=1e-3)
     crit_2d = {K: criteria(f["loglik"], K, 2, len(X2)) for K, f in fits_2d.items()}
     best_2d = {name: min(KS, key=lambda K: crit_2d[K][name]) for name in ("aic", "bic")}
     two_2d = fits_2d[2]

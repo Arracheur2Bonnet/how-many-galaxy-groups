@@ -21,7 +21,7 @@ SIZES = [82, 200, 500, 1000, 2000, 5000]
 REPEATS = 20
 K_MAX = 15
 K_MAX_FULL = 25
-RIDGE = 1e-3  # same variance floor as part A
+FLOOR = 1e-3  # same variance floor as part A
 WORKERS = 6
 
 
@@ -34,12 +34,12 @@ def load_velocities():
 
 def path_criteria(args):
     x, k_max, n_init, seed = args
-    fits = fit_path(x, range(1, k_max + 1), n_init=n_init, seed=seed, ridge_scale=RIDGE, max_iter=500)
+    fits = fit_path(x, range(1, k_max + 1), n_init=n_init, seed=seed, floor_scale=FLOOR, max_iter=500)
     return {K: {"loglik": f["loglik"], **criteria(f["loglik"], K, 1, len(x))} for K, f in fits.items()}
 
 
 def full_path(v):
-    return fit_path(v, range(1, K_MAX_FULL + 1), n_init=20, ridge_scale=RIDGE, max_iter=1000)
+    return fit_path(v, range(1, K_MAX_FULL + 1), n_init=20, floor_scale=FLOOR, max_iter=1000)
 
 
 def choice(args):

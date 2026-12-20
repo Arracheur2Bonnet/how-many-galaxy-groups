@@ -56,7 +56,7 @@ class MixturePerClass:
         Xs = self.scaler.transform(X)
         self.models, self.k, self.log_prior = [], [], np.log(np.bincount(y) / len(y))
         for c in range(len(CLASSES)):
-            fits = fit_path(Xs[y == c], range(1, self.k_max + 1), n_init=3, ridge_scale=1e-3, max_iter=300)
+            fits = fit_path(Xs[y == c], range(1, self.k_max + 1), n_init=3, floor_scale=1e-3, max_iter=300)
             bic = {K: criteria(f["loglik"], K, Xs.shape[1], (y == c).sum())["bic"] for K, f in fits.items()}
             self.k.append(min(bic, key=bic.get))
             self.models.append(fits[self.k[-1]])
