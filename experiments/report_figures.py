@@ -127,7 +127,7 @@ def fig3_space():
     axes[1].axhline(c["methods"]["HDBSCAN"]["abell_recovered"], color="tab:red", ls="--", lw=0.9,
                     label="HDBSCAN (no $\\varepsilon$)")
     axes[1].axvline(c["eps_chosen"], color="0.5", ls=":", lw=0.8)
-    axes[1].text(c["eps_chosen"] - 0.06, 5, "10-NN knee", fontsize=6, color="0.4", rotation=90, ha="right", va="center")
+    axes[1].text(c["eps_chosen"] - 0.14, 2.6, "10-NN knee", fontsize=6, color="0.4", rotation=90, ha="right", va="center")
     axes[1].set(xlabel="$\\varepsilon$ (Mpc)", ylabel="Abell recovered (of 10)", ylim=(-0.4, 10.4),
                 title=f"(b) Recovery against $\\varepsilon$ (squash {c['squash_chosen']})")
     axes[1].legend(frameon=False, loc="center right")
@@ -135,7 +135,8 @@ def fig3_space():
     axes[2].scatter(gal["ra"][labels >= 0], gal["dec"][labels >= 0], s=0.5, color="0.55", lw=0)
     # only the groups that sit on an Abell cluster are coloured, with the name of the cluster
     found = found_groups(labels, gal)
-    colours = plt.cm.tab10(np.arange(10))
+    # tab10 without its grey, which would look like an unmatched group, plus navy
+    colours = [plt.cm.tab10(k) for k in range(10) if k != 7] + ["navy"]
     for i, cl in abell.iterrows():
         for label, (ra, dec, z, _) in found.items():
             if is_near(ra, dec, z, cl["ra"], cl["dec"], cl["z"]):
