@@ -87,7 +87,8 @@ def fig2_sdss_1d():
         axes[0].fill_between(sizes, [np.percentile(k, 10) for k in ks], [np.percentile(k, 90) for k in ks],
                              color=color, alpha=0.2, lw=0)
     axes[0].axvline(82, color="0.5", ls=":", lw=0.8)
-    axes[0].text(92, 0.3, "Roeder's N", fontsize=6, color="0.4")
+    axes[0].set_ylim(-2.5, None)
+    axes[0].text(92, -2.0, "Roeder's N", fontsize=6, color="0.4")
     axes[0].set(xscale="log", xlabel="number of galaxies N", ylabel="K chosen", title="(a) K grows with N")
     axes[0].legend(frameon=False, loc="upper left")
     grid = np.linspace(6, 39, 2000)
@@ -166,7 +167,7 @@ def fig4_colour():
     axes[0].axvline(d["boundary_two_components"], ymax=0.7, color="k", lw=0.8,
                     label=f"equal posterior ({d['boundary_two_components']:.2f})")
     axes[0].axvline(d["strateva_cut"], ymax=0.7, color="k", ls=":", lw=0.8, label=f"Strateva et al. cut ({d['strateva_cut']})")
-    axes[0].set(xlabel="colour $u-r$", ylabel="density", title="(a) Two colour populations", ylim=(0, 1.65))
+    axes[0].set(xlabel="colour $u-r$", ylabel="density", title="(a) Two colour populations", ylim=(0, 1.75))
     axes[0].legend(frameon=False, loc="upper left")
     axes[1].scatter(X2[:, 0], X2[:, 1], s=0.2, alpha=0.25, color="k", lw=0)
     for k in range(2):
@@ -199,9 +200,11 @@ def fig5_spectra_and_labels():
     blue = h["template_bluest"]
     fig, axes = plt.subplots(1, 3, figsize=(WIDTH, 2.1), gridspec_kw={"width_ratios": [2.0, 1, 1.1]})
     offset = 2.6
+    red = int(np.argmax(H[:, wave > 7500].mean(axis=1) / H[:, wave < 4500].mean(axis=1)))
     for k in range(h["rank"]):
         # each template divided by its median: shapes are compared, emission lines are cut at the top
-        axes[0].plot(wave, H[k] / np.median(H[k]) + offset * k, lw=0.5)
+        axes[0].plot(wave, H[k] / np.median(H[k]) + offset * k, lw=0.5,
+                     color={blue: "tab:blue", red: "tab:red"}.get(k, "0.35"))
     top = offset * h["rank"] + 2.4
     for name, lam in h_nmf.LINES.items():
         axes[0].axvline(lam, color="0.88", lw=0.5, zorder=0)
@@ -210,7 +213,6 @@ def fig5_spectra_and_labels():
                 title=f"(a) NMF templates (r = {h['rank']}), lines truncated")
     # each template is named after what its shape shows, next to its curve
     names = {blue: "emission lines, blue"}
-    red = int(np.argmax(H[:, wave > 7500].mean(axis=1) / H[:, wave < 4500].mean(axis=1)))
     names[red] = "red continuum, old stars"
     window = (wave > 6000) & (wave < 8000)
     for k in range(h["rank"]):

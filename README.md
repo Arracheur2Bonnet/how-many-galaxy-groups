@@ -69,7 +69,7 @@ tests/             checks of EM, NMF and Huber against scikit-learn, and of the 
 parameters on simulated data, same AIC and BIC). Choices worth knowing:
 
 - **Guard against collapse.** The eigenvalues of every covariance are kept above a floor λ, relative to the
-  variance of the data (10⁻³ in parts A, B and D, so that no component is narrower than about 3 % of the overall
+  variance of the data (10⁻³ in parts A, B, D and E, so that no component is narrower than about 3 % of the overall
   standard deviation; 10⁻⁴ in 3-D). Raising only the eigenvalues below λ is the maximum-likelihood covariance
   under that constraint, so EM stays monotone. With a negligible floor, components sit on two or three galaxies
   and the likelihood grows without bound; part A shows it.

@@ -95,6 +95,8 @@ def run_em(X, weights, means, covs, floor, max_iter=1000, tol=1e-7):
         if len(history) > 1 and history[-1] - history[-2] < tol * len(X):
             break
         weights, means, covs = m_step(X, resp, floor)
+    # if max_iter is reached, loglik is that of the parameters before the last M-step: since EM is monotone,
+    # it is a lower bound for the returned model (kept so that the saved results stay reproducible)
     return {"weights": weights, "means": means, "covs": covs, "loglik": history[-1], "history": history}
 
 
