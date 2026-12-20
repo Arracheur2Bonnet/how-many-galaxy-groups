@@ -1,0 +1,17 @@
+{
+  "n_cluster_width": 4,
+  "matched": 4,
+  "means_1000kms": [
+    20.05858125400152,
+    21.69910030042814,
+    33.9301269995122,
+    36.21706873672717
+  ],
+  "n_abell": 17,
+  "p_uniform": 0.6569767151164244,
+  "expected_uniform": 2.6279068604656977,
+  "p_at_least_matched_uniform": 0.18629444684861535,
+  "p_galaxies": 0.7976255707762557,
+  "expected_galaxies": 3.190502283105023,
+  "p_at_least_matched_galaxies": 0.40475877573400004
+}

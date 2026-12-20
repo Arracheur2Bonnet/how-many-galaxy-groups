@@ -89,7 +89,7 @@ def fig2_sdss_1d():
     axes[0].axvline(82, color="0.5", ls=":", lw=0.8)
     axes[0].set_ylim(-2.5, None)
     axes[0].text(92, -2.0, "Roeder's N", fontsize=6, color="0.4")
-    axes[0].set(xscale="log", xlabel="number of galaxies N", ylabel="K chosen", title="(a) K grows with N")
+    axes[0].set(xscale="log", xlabel="number of galaxies N", ylabel="K chosen", title="(a) K chosen against sample size")
     axes[0].legend(frameon=False, loc="upper left")
     grid = np.linspace(6, 39, 2000)
     axes[1].hist(v, bins=np.arange(6, 39.2, 0.2), density=True, color="0.82")
@@ -119,7 +119,7 @@ def fig3_space():
     strip = gal["dec"].between(27.2, 28.4).to_numpy()  # a thin strip through Abell 2065 and 2089
     raw = positions(gal["ra"][strip], gal["dec"][strip], gal["z"][strip])
     axes[0].scatter(raw[:, 0], raw[:, 2], s=0.4, color="k", lw=0)
-    axes[0].set(xlabel="transverse (Mpc)", ylabel="line of sight (Mpc)", title="(a) Clusters stretched along z")
+    axes[0].set(xlabel="transverse (Mpc)", ylabel="line of sight (Mpc)", title="(a) A strip in redshift space")
     eps = sorted(float(e) for e in sweep["sweep"])
     for name, key, color in (("DBSCAN", "dbscan", "tab:blue"), ("single linkage (FoF)", "single_linkage", "tab:green")):
         axes[1].plot(eps, [sweep["sweep"][f"{e:g}" if f"{e:g}" in sweep["sweep"] else str(e)][key]["abell_recovered"]
@@ -129,7 +129,7 @@ def fig3_space():
     axes[1].axvline(c["eps_chosen"], color="0.5", ls=":", lw=0.8)
     axes[1].text(c["eps_chosen"] - 0.08, 9.6, "10-NN knee", fontsize=6, color="0.4", ha="right", va="top")
     axes[1].set(xlabel="$\\varepsilon$ (Mpc)", ylabel="Abell recovered (of 10)", ylim=(-0.4, 10.4),
-                title=f"(b) One density threshold (squash {c['squash_chosen']})")
+                title=f"(b) Recovery against $\\varepsilon$ (squash {c['squash_chosen']})")
     axes[1].legend(frameon=False, loc="center right")
     axes[2].scatter(gal["ra"][labels == -1], gal["dec"][labels == -1], s=0.3, color="0.88", lw=0)
     axes[2].scatter(gal["ra"][labels >= 0], gal["dec"][labels >= 0], s=0.5, color="0.55", lw=0)
@@ -167,7 +167,7 @@ def fig4_colour():
     axes[0].axvline(d["boundary_two_components"], ymax=0.7, color="k", lw=0.8,
                     label=f"equal posterior ({d['boundary_two_components']:.2f})")
     axes[0].axvline(d["strateva_cut"], ymax=0.7, color="k", ls=":", lw=0.8, label=f"Strateva et al. cut ({d['strateva_cut']})")
-    axes[0].set(xlabel="colour $u-r$", ylabel="density", title="(a) Two colour populations", ylim=(0, 1.75))
+    axes[0].set(xlabel="colour $u-r$", ylabel="density", title="(a) Colour, two-component mixture", ylim=(0, 1.75))
     axes[0].legend(frameon=False, loc="upper left")
     axes[1].scatter(X2[:, 0], X2[:, 1], s=0.2, alpha=0.25, color="k", lw=0)
     for k in range(2):
@@ -177,14 +177,14 @@ def fig4_colour():
             axes[1].add_patch(Ellipse(two_2d["means"][k], *(2 * n_sd * np.sqrt(vals[::-1])), angle=angle, fill=False,
                                       color="tab:red" if k == red else "tab:blue", lw=0.9))
     axes[1].set(xlim=(-18.3, -23.3), ylim=(0.8, 3.6), xlabel="absolute magnitude $M_r$", ylabel="$u-r$",
-                title="(b) 2-D mixture: a tilted red sequence")
+                title="(b) Colour against absolute magnitude")
     rows = d["environment"]["by_magnitude"]
     centres = [np.mean(r["M_r"]) for r in rows]
     for name, color, label in (("groups", "tab:red", "in an HDBSCAN group"), ("outside", "tab:blue", "outside groups")):
         axes[2].errorbar(centres, [r[name]["red_share"] for r in rows], yerr=[r[name]["se"] for r in rows],
                          marker="o", ms=3, lw=0.9, capsize=1.5, color=color, label=label)
     axes[2].set(xlim=(-19.5, -23.2), xlabel="absolute magnitude $M_r$", ylabel="share of red galaxies",
-                title="(c) Red share and environment")
+                title="(c) Share of red galaxies")
     axes[2].legend(frameon=False)
     fig.tight_layout(w_pad=1.0)
     save(fig, "fig4")
@@ -203,12 +203,15 @@ def fig5_spectra_and_labels():
     red = int(np.argmax(H[:, wave > 7500].mean(axis=1) / H[:, wave < 4500].mean(axis=1)))
     for k in range(h["rank"]):
         # each template divided by its median: shapes are compared, emission lines are cut at the top
-        axes[0].plot(wave, H[k] / np.median(H[k]) + offset * k, lw=0.5,
+        # emission lines are cut at 3.2 times the median, so that the line labels stay free at the top
+        axes[0].plot(wave, np.minimum(H[k] / np.median(H[k]), 3.2) + offset * k, lw=0.5,
                      color={blue: "tab:blue", red: "tab:red"}.get(k, "0.35"))
     top = offset * h["rank"] + 2.4
     for name, lam in h_nmf.LINES.items():
         axes[0].axvline(lam, color="0.88", lw=0.5, zorder=0)
-        axes[0].text(lam, top - 0.05, name, fontsize=5, rotation=90, ha="center", va="top")
+        # H beta, [O III] and Mg b are close: their labels are pushed apart
+        shift = {"H$\\beta$": -45, "Mg b": 45}.get(name, 0)
+        axes[0].text(lam + shift, top - 0.05, name, fontsize=5, rotation=90, ha="center", va="top")
     axes[0].set(xlabel="rest-frame wavelength (Å)", ylabel="normalised flux (offset)", ylim=(0, top), yticks=[],
                 title=f"(a) NMF templates (r = {h['rank']}), lines truncated")
     # each template is named after what its shape shows, next to its curve

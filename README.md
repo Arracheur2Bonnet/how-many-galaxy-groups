@@ -11,7 +11,7 @@ The report: [`report/AML_project_Bouazza_galaxies.pdf`](report/AML_project_Bouaz
 
 ## Installation
 
-Python 3.11 or later.
+Python 3.12 or later (the pinned versions of requirements.txt need it).
 
 ```
 python -m venv .venv
@@ -30,9 +30,11 @@ python -m pytest                     # tests of EM, NMF, Huber IRLS and of the g
 python -m experiments.explore        # first look at the SDSS window
 python -m experiments.a_roeder       # part A: the 82 velocities of Roeder (1990)
 python -m experiments.b_sdss_1d      # part B: the same question on 10,950 SDSS redshifts
+python -m experiments.b_chance_1d    # part B: chance level of the match with the Abell clusters
 python -m experiments.c_3d           # part C: groups in 3-D, checked against the Abell clusters
 python -m experiments.c_eps_sweep    # part C: DBSCAN and single linkage for a range of eps
 python -m experiments.c_chance       # part C: chance level with random galaxies
+python -m experiments.c_minsize      # part C: HDBSCAN with other minimum group sizes
 python -m experiments.d_colours      # part D: red and blue galaxies (needs part C)
 python -m experiments.e_classify     # part E: star, galaxy or quasar from colours; part G: PCA and t-SNE maps
 python -m experiments.f_photoz       # part F: redshift from colours, least squares against Huber
