@@ -38,6 +38,7 @@ python -m experiments.c_chance       # part C: chance level with random galaxies
 python -m experiments.c_minsize      # part C: HDBSCAN with other minimum group sizes
 python -m experiments.d_colours      # part D: red and blue galaxies (needs part C)
 python -m experiments.e_classify     # part E: star, galaxy or quasar from colours; part G: PCA and t-SNE maps
+python -m experiments.e_robust       # part E: QDA with robust covariances, on five splits
 python -m experiments.f_photoz       # part F: redshift from colours, least squares against Huber
 python -m experiments.h_nmf          # part H: NMF of the spectra (needs fetch_spectra.py)
 python -m experiments.report_figures # the five figures of the report (run it after all the others)

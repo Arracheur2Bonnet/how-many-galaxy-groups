@@ -1,0 +1,62 @@
+{
+  "0": {
+    "QDA": {
+      "macro_f1": 0.6538523894004751,
+      "balanced_accuracy": 0.686385094445864,
+      "stars_found": 0.19217289719626168
+    },
+    "robust QDA": {
+      "macro_f1": 0.8037806230402497,
+      "balanced_accuracy": 0.8196428016843615,
+      "stars_found": 0.6962616822429907
+    }
+  },
+  "1": {
+    "QDA": {
+      "macro_f1": 0.6520376308463859,
+      "balanced_accuracy": 0.6832881885936732,
+      "stars_found": 0.1927570093457944
+    },
+    "robust QDA": {
+      "macro_f1": 0.8063117813457016,
+      "balanced_accuracy": 0.8210017733281761,
+      "stars_found": 0.6915887850467289
+    }
+  },
+  "2": {
+    "QDA": {
+      "macro_f1": 0.6481222735966532,
+      "balanced_accuracy": 0.6776950152827151,
+      "stars_found": 0.18691588785046728
+    },
+    "robust QDA": {
+      "macro_f1": 0.8082959785645069,
+      "balanced_accuracy": 0.8216146724627581,
+      "stars_found": 0.7091121495327103
+    }
+  },
+  "3": {
+    "QDA": {
+      "macro_f1": 0.653111623743286,
+      "balanced_accuracy": 0.6855609989884254,
+      "stars_found": 0.18925233644859812
+    },
+    "robust QDA": {
+      "macro_f1": 0.7975962211122939,
+      "balanced_accuracy": 0.814462150870645,
+      "stars_found": 0.6933411214953271
+    }
+  },
+  "4": {
+    "QDA": {
+      "macro_f1": 0.6466180259054052,
+      "balanced_accuracy": 0.6783076442193643,
+      "stars_found": 0.17873831775700935
+    },
+    "robust QDA": {
+      "macro_f1": 0.807826076402352,
+      "balanced_accuracy": 0.8209368088483587,
+      "stars_found": 0.7073598130841121
+    }
+  }
+}

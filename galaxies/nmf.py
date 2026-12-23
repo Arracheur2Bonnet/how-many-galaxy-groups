@@ -1,4 +1,4 @@
-"""Weighted non-negative matrix factorization V ~ W H with the multiplicative updates of Lee and Seung.
+"""Weighted non-negative matrix factorization V ~ W H with the multiplicative updates of Lee and Seung (2001).
 
 A weight matrix M (0 or 1 here) says which entries count: a missing pixel of a spectrum gets M = 0,
 and so does a pixel hidden on purpose to score a rank on entries the fit has not seen.
