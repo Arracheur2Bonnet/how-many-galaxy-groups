@@ -30,6 +30,7 @@ python -m pytest                     # tests of EM, NMF, Huber IRLS and of the g
 python -m experiments.explore        # first look at the SDSS window
 python -m experiments.a_roeder       # part A: the 82 velocities of Roeder (1990)
 python -m experiments.b_sdss_1d      # part B: the same question on 10,950 SDSS redshifts
+python -m experiments.b_floor        # part B: the K chosen by BIC for several variance floors
 python -m experiments.b_simulation   # part B: BIC and AIC on samples of a mixture whose K is known
 python -m experiments.b_chance_1d    # part B: chance level of the match with the Abell clusters
 python -m experiments.c_3d           # part C: groups in 3-D, checked against the Abell clusters

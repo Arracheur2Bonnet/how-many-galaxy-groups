@@ -46,11 +46,11 @@ def em_run(args):
     return fit
 
 
-def full_path(v, pool, seed):
+def full_path(v, pool, seed, floor_scale=FLOOR, k_max=K_MAX_FULL):
     """Best fit for every K on the full sample. BIC separates neighbouring K by a few units, less than the gap
     between two local maxima, so the search goes up in K (k-means++ starts, every component of the K-1 fit split),
     down (every component of the K+1 fit removed), then up again."""
-    X, floor = v[:, None], FLOOR * np.var(v, ddof=1)
+    X, floor = v[:, None], floor_scale * np.var(v, ddof=1)
     rng = np.random.default_rng(seed)
     fits = {}
 
@@ -63,11 +63,11 @@ def full_path(v, pool, seed):
     def splits(K):
         return [split_start(fits[K - 1], spread, k) for k in range(K - 1) for spread in (0.5, 0.05)]
 
-    for K in range(1, K_MAX_FULL + 1):
+    for K in range(1, k_max + 1):
         improve(K, [kmeanspp_start(X, K, rng, floor) for _ in range(20)] + (splits(K) if K > 1 else []))
-    for K in range(K_MAX_FULL - 1, 0, -1):
+    for K in range(k_max - 1, 0, -1):
         improve(K, [drop_start(fits[K + 1], k) for k in range(K + 1)])
-    for K in range(2, K_MAX_FULL + 1):
+    for K in range(2, k_max + 1):
         improve(K, splits(K))
     return fits
 
