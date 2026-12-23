@@ -16,6 +16,7 @@ from galaxies.sky import DATA, main_sample
 
 ROOT = Path(__file__).resolve().parents[1]
 RANKS = range(1, 9)
+REPEATS = 5
 LINES = {"[OII]": 3727, "Ca H+K": 3950, "H$\\beta$": 4861, "[OIII]": 5007, "Mg b": 5175, "Na D": 5893,
          "H$\\alpha$": 6563}
 
@@ -33,16 +34,20 @@ def load():
     return flux, mask, wave, ids[keep]
 
 
-def heldout_for_rank(r):
+def heldout_for_rank(args):
+    r, seed = args
     V, M, _, _ = load()
-    return heldout_error(V, r, M, hide=0.1, n_iter=300, seed=0)
+    return heldout_error(V, r, M, hide=0.1, n_iter=300, seed=seed)
 
 
 def main():
     V, M, wave, ids = load()
-    # rank chosen on pixels hidden from the fit (matrix completion)
-    with ProcessPoolExecutor(4) as pool:
-        heldout = dict(zip(RANKS, pool.map(heldout_for_rank, RANKS)))
+    # rank chosen on pixels hidden from the fit (matrix completion); one random start is too noisy, so the
+    # error is averaged over several choices of hidden pixels and starts
+    jobs = [(r, seed) for r in RANKS for seed in range(REPEATS)]
+    with ProcessPoolExecutor(6) as pool:
+        errors = np.reshape(list(pool.map(heldout_for_rank, jobs)), (len(RANKS), REPEATS))
+    heldout = {r: float(e) for r, e in zip(RANKS, errors.mean(axis=1))}
     gains = {r: heldout[r - 1] / heldout[r] - 1 for r in RANKS if r > 1}
     # the smallest rank after which one more template improves the hidden pixels by less than 5 %
     r_best = min([r for r in RANKS if r > 1 and gains.get(r + 1, 0) < 0.05] or [max(RANKS)])
@@ -71,7 +76,7 @@ def main():
     for k in range(r_best):
         rho = spearmanr(share[:, k], u_r).statistic
         links[k] = {"spearman_with_u_r": float(rho), "auc_blue_vs_red": float(roc_auc_score(~red, share[:, k]))}
-    out = {"n_spectra": len(V), "heldout_error_by_rank": heldout, "rank": r_best, "losses": results,
+    out = {"n_spectra": len(V), "heldout_error_by_rank": heldout, "heldout_errors_all": errors.tolist(), "rank": r_best, "losses": results,
            "template_bluest": int(blue_pos), "links_with_colour": links,
            "missing_pixel_share": float(1 - M.mean())}
     (ROOT / "results" / "h_nmf.json").write_text(json.dumps(out, indent=2))

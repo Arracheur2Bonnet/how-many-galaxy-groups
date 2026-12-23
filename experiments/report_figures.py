@@ -218,15 +218,19 @@ def fig5_spectra_and_labels():
     # each template is named after what its shape shows, next to its curve
     names = {blue: "emission lines, blue"}
     names[red] = "red continuum, old stars"
+    # the other templates differ by their H alpha line, in emission or not
+    for k in set(range(h["rank"])) - {blue, red}:
+        line = H[k][np.abs(wave - 6563) < 6].max() / np.median(H[k])
+        names[k] = "flat, H$\\alpha$ emission" if line > 1.5 else "blue, absorption lines"
     window = (wave > 6000) & (wave < 8000)
     for k in range(h["rank"]):
         # above the typical level of the curve, not above its emission lines
         y = np.percentile((H[k] / np.median(H[k]))[window], 95) + offset * k + 0.08 * top
-        axes[0].text(6000, y, f"{k + 1}: {names.get(k, 'flat, absorption lines')}", fontsize=6, ha="left", zorder=5,
+        axes[0].text(6000, y, f"{k + 1}: {names[k]}", fontsize=6, ha="left", zorder=5,
                      bbox=dict(facecolor="white", edgecolor="none", pad=0.4))
     axes[1].scatter(share[:, blue], u_r, s=1, alpha=0.4, color="k", lw=0)
     rho = h["links_with_colour"][str(blue)]["spearman_with_u_r"]
-    axes[1].set(xlim=(0, 0.4), xlabel=f"share of template {blue + 1}", ylabel="$u-r$ (photometry)",
+    axes[1].set(xlim=(0, 0.25), xlabel=f"share of template {blue + 1}", ylabel="$u-r$ (photometry)",
                 title=f"(b) Spectra vs colour ($\\rho = {rho:.2f}$)")
     X, y = e_classify.load()
     idx = np.random.default_rng(0).choice(len(X), 3000, replace=False)

@@ -15,6 +15,7 @@ from astropy.io import fits
 from galaxies.sky import DATA, main_sample
 
 N_SPECTRA = 1500
+PASSES = 6
 MIRRORS = ["https://dr18.sdss.org/sas/dr18/spectro/sdss/redux/26/spectra/lite/{plate:04d}/spec-{plate:04d}-{mjd}-{fiber:04d}.fits",
            "https://data.sdss.org/sas/dr17/sdss/spectro/redux/26/spectra/lite/{plate:04d}/spec-{plate:04d}-{mjd}-{fiber:04d}.fits"]
 # rest-frame range covered by every galaxy of 0.02 < z < 0.13 (SDSS observes 3800 to 9200 Angstrom)
@@ -33,7 +34,7 @@ def rest_frame_flux(content, z):
 def download(g):
     for mirror in MIRRORS:
         try:
-            with urllib.request.urlopen(mirror.format(plate=g.plate, mjd=g.mjd, fiber=g.fiberid), timeout=30) as resp:
+            with urllib.request.urlopen(mirror.format(plate=g.plate, mjd=g.mjd, fiber=g.fiberid), timeout=60) as resp:
                 return g.specobjid, rest_frame_flux(resp.read(), g.z)
         except OSError:  # this mirror failed: try the next one
             continue
@@ -44,12 +45,21 @@ def main():
     gal = main_sample(0.02, 0.13)
     # spectra of the SDSS-I/II spectrograph only (plates up to 3006), all in the run2d 26 reduction
     gal = gal[gal["plate"] <= 3006].sample(N_SPECTRA, random_state=0)
-    with ThreadPoolExecutor(4) as pool:  # a few parallel downloads, not more
-        results = list(pool.map(download, gal.itertuples()))
-    ok = [(i, f) for i, f in results if f is not None]
-    print(f"{len(ok)} spectra saved, {len(results) - len(ok)} failed")
-    np.savez_compressed(DATA / "spectra.npz", flux=np.array([f for _, f in ok]), wavelength=GRID,
-                        specobjid=np.array([i for i, _ in ok]))
+    # the archive drops connections when it is busy: spectra already on disk are kept, only the others are asked again
+    path, have = DATA / "spectra.npz", {}
+    if path.exists():
+        old = np.load(path)
+        have = dict(zip(old["specobjid"].tolist(), old["flux"]))
+    for attempt in range(PASSES):
+        missing = gal[~gal["specobjid"].isin(list(have))]
+        if missing.empty:
+            break
+        print(f"pass {attempt + 1}: {len(missing)} spectra to download", flush=True)
+        with ThreadPoolExecutor(4) as pool:  # a few parallel downloads, not more
+            have.update({i: f for i, f in pool.map(download, missing.itertuples()) if f is not None})
+        ok = [i for i in gal["specobjid"] if i in have]  # always in the order of the sample
+        np.savez_compressed(path, flux=np.array([have[i] for i in ok]), wavelength=GRID, specobjid=np.array(ok))
+    print(f"{sum(i in have for i in gal['specobjid'])} spectra of {len(gal)} on disk")
 
 
 if __name__ == "__main__":

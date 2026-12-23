@@ -12,7 +12,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from galaxies.em import criteria, fit_path, mixture_logpdf
+from galaxies.em import criteria, drop_start, fit_path, kmeanspp_start, mixture_logpdf, run_em, split_start
 
 ROOT = Path(__file__).resolve().parents[1]
 C_KMS = 299792.458
@@ -20,9 +20,10 @@ Z_MIN, Z_MAX = 0.02, 0.13  # covers the velocity range of Roeder's 82 galaxies (
 SIZES = [82, 200, 500, 1000, 2000, 5000]
 REPEATS = 20
 K_MAX = 15
-K_MAX_FULL = 25
+K_MAX_FULL = 30
+SEEDS_FULL = [0, 1]  # two independent searches, to see whether the choice of K is stable
 FLOOR = 1e-3  # same variance floor as part A
-WORKERS = 6
+WORKERS = 10
 
 
 def load_velocities():
@@ -38,8 +39,37 @@ def path_criteria(args):
     return {K: {"loglik": f["loglik"], **criteria(f["loglik"], K, 1, len(x))} for K, f in fits.items()}
 
 
-def full_path(v):
-    return fit_path(v, range(1, K_MAX_FULL + 1), n_init=20, floor_scale=FLOOR, max_iter=1000)
+def em_run(args):
+    v, start, floor, max_iter = args
+    fit = run_em(v[:, None], *start, floor, max_iter)
+    del fit["history"]
+    return fit
+
+
+def full_path(v, pool, seed):
+    """Best fit for every K on the full sample. BIC separates neighbouring K by a few units, less than the gap
+    between two local maxima, so the search goes up in K (k-means++ starts, every component of the K-1 fit split),
+    down (every component of the K+1 fit removed), then up again."""
+    X, floor = v[:, None], FLOOR * np.var(v, ddof=1)
+    rng = np.random.default_rng(seed)
+    fits = {}
+
+    def improve(K, starts):
+        # short runs from every start, then only the five best go on to convergence
+        short = sorted(pool.map(em_run, [(v, s, floor, 100) for s in starts]), key=lambda f: -f["loglik"])[:5]
+        runs = list(pool.map(em_run, [(v, (f["weights"], f["means"], f["covs"]), floor, 2000) for f in short]))
+        fits[K] = max(runs + ([fits[K]] if K in fits else []), key=lambda f: f["loglik"])
+
+    def splits(K):
+        return [split_start(fits[K - 1], spread, k) for k in range(K - 1) for spread in (0.5, 0.05)]
+
+    for K in range(1, K_MAX_FULL + 1):
+        improve(K, [kmeanspp_start(X, K, rng, floor) for _ in range(20)] + (splits(K) if K > 1 else []))
+    for K in range(K_MAX_FULL - 1, 0, -1):
+        improve(K, [drop_start(fits[K + 1], k) for k in range(K + 1)])
+    for K in range(2, K_MAX_FULL + 1):
+        improve(K, splits(K))
+    return fits
 
 
 def choice(args):
@@ -51,15 +81,19 @@ def main():
     v = load_velocities()
     rng = np.random.default_rng(0)
     pool = ProcessPoolExecutor(WORKERS)
-    full_job = pool.submit(full_path, v)  # runs while the subsamples are fitted
     by_size = {}
     for n in SIZES:
         picks = list(pool.map(choice, [(rng.choice(v, n, replace=False), K_MAX, 3, seed) for seed in range(REPEATS)]))
         by_size[n] = {name: [p[name] for p in picks] for name in ("aic", "bic")}
         print(n, {name: (float(np.median(k)), min(k), max(k)) for name, k in by_size[n].items()}, flush=True)
 
-    full_fits = full_job.result()
+    searches = []
+    for seed in SEEDS_FULL:
+        searches.append(full_path(v, pool, seed))
+        crit = {K: criteria(f["loglik"], K, 1, len(v)) for K, f in searches[-1].items()}
+        print("search", seed, {name: min(crit, key=lambda K: crit[K][name]) for name in ("aic", "bic")}, flush=True)
     pool.shutdown()
+    full_fits = {K: max((s[K] for s in searches), key=lambda f: f["loglik"]) for K in searches[0]}
     crit_full = {K: {"loglik": f["loglik"], **criteria(f["loglik"], K, 1, len(v))} for K, f in full_fits.items()}
     best_full = {name: min(crit_full, key=lambda K: crit_full[K][name]) for name in ("aic", "bic")}
     by_size[len(v)] = {name: [best_full[name]] for name in ("aic", "bic")}
@@ -76,7 +110,8 @@ def main():
 
     out = {"n_full": len(v), "z_range": [Z_MIN, Z_MAX], "chosen_K_by_size": by_size,
            "criteria_full": {K: c for K, c in crit_full.items()}, "best_full": best_full, "bic_components": comps,
-           "components_full": {K: components(f) for K, f in full_fits.items()}}
+           "components_full": {K: components(f) for K, f in full_fits.items()},
+           "loglik_by_search": [{K: f["loglik"] for K, f in s.items()} for s in searches]}
     (ROOT / "results" / "b_sdss_1d.json").write_text(json.dumps(out, indent=2))
 
     fig, axes = plt.subplots(1, 2, figsize=(11, 3.6))
@@ -88,7 +123,7 @@ def main():
         axes[0].plot(sizes, med, marker="o", color=color, label=name.upper())
         axes[0].fill_between(sizes, lo, hi, color=color, alpha=0.2)
     axes[0].set(xscale="log", xlabel="number of galaxies N", ylabel="K chosen",
-                title="More galaxies, more components")
+                title="K chosen against sample size")
     axes[0].legend()
     grid = np.linspace(v.min(), v.max(), 2000)
     axes[1].hist(v, bins=150, density=True, color="0.8")

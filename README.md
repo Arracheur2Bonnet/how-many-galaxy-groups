@@ -25,7 +25,7 @@ Run every command from the root of the repository.
 
 ```
 python fetch_data.py                 # data/ : Roeder, SDSS window, Abell clusters (about 10 MB, no account needed)
-python fetch_spectra.py              # data/spectra.npz : 1,500 SDSS spectra on a rest-frame grid (about 250 MB downloaded)
+python fetch_spectra.py              # data/spectra.npz : 1,500 SDSS spectra on a rest-frame grid (about 250 MB; run it again if the server drops files, it only asks for the missing ones)
 python -m pytest                     # tests of EM, NMF, Huber IRLS and of the geometry
 python -m experiments.explore        # first look at the SDSS window
 python -m experiments.a_roeder       # part A: the 82 velocities of Roeder (1990)
@@ -83,6 +83,11 @@ Random starts did not converge in 1000 iterations on the SDSS redshifts. Each fi
 several k-means++ starts, plus two starts from the best fit with K-1 components: one cuts its widest component in
 two, the other duplicates it with a tiny offset. With only the first two kinds of start, the best log-likelihood
 sometimes dropped when K grew; the duplicated start prevents that, since EM cannot go below where it starts.
+
+On the 10,950 SDSS redshifts this was not enough: two searches could differ by 30 units of log-likelihood at the same
+K, and BIC moved between 12 and 14. `experiments/b_sdss_1d.py` therefore splits every component of the K-1 fit, removes
+every component of the K+1 fit, splits again, and does the whole search twice. The two searches give 11 and 12 for
+BIC, 22 and 24 for AIC, so these numbers should be read as "about 12" and "about 24".
 
 The criteria AIC, AICc and BIC follow the scikit-learn convention (lower is better). Part A also uses the
 cross-validated held-out log-likelihood.

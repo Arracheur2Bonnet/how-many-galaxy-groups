@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 from sklearn.mixture import GaussianMixture
 
-from galaxies.em import criteria, fit_gmm, mixture_logpdf, n_parameters
+from galaxies.em import criteria, drop_start, fit_gmm, mixture_logpdf, n_parameters, split_start
 
 
 def three_bumps(n=600, seed=1):
@@ -74,3 +74,13 @@ def test_floor_keeps_em_monotone_on_collapsing_data():
     assert np.all(np.diff(h) >= -1e-9 * abs(h[-1]))
     eig = np.linalg.eigvalsh(model["covs"])
     assert eig.min() >= 1e-2 * np.var(x, ddof=1) * (1 - 1e-9)
+
+
+def test_split_and_drop_starts_undo_each_other():
+    X = np.random.default_rng(0).normal(size=(300, 2)) + np.repeat([[0, 0], [6, 0], [0, 6]], 100, axis=0)
+    fit = fit_gmm(X, 3, n_init=5)
+    weights, means, covs = split_start(fit, 0.0, k=1)
+    assert len(weights) == 4 and np.isclose(weights.sum(), 1)
+    back = drop_start({"weights": weights, "means": means, "covs": covs}, 3)
+    assert np.isclose(back[0].sum(), 1)
+    assert {tuple(m) for m in back[1].round(9)} == {tuple(m) for m in fit["means"].round(9)}

@@ -71,18 +71,25 @@ def random_start(X, K, rng, floor):
     return np.full(K, 1 / K), means, covs
 
 
-def split_start(previous, spread=0.5):
+def split_start(previous, spread=0.5, k=None):
     """Warm start for K components from the best fit with K-1 (the lecture's 'previous fit' start):
-    the widest component is replaced by two copies with half its weight, their means moved by
+    component k (the widest one by default) is replaced by two copies with half its weight, their means moved by
     +/- spread standard deviations along its main axis. With a small spread the start has almost the
     log-likelihood of the K-1 fit, and EM, being monotone, can only increase it."""
     weights, means, covs = previous["weights"], previous["means"], previous["covs"]
     eigval, eigvec = np.linalg.eigh(covs)
-    k = np.argmax(weights * np.sqrt(eigval[:, -1]))
+    if k is None:
+        k = np.argmax(weights * np.sqrt(eigval[:, -1]))
     offset = spread * np.sqrt(eigval[k, -1]) * eigvec[k, :, -1]
     return (np.concatenate([np.delete(weights, k), [weights[k] / 2] * 2]),
             np.vstack([np.delete(means, k, axis=0), means[k] - offset, means[k] + offset]),
             np.concatenate([np.delete(covs, k, axis=0), covs[[k, k]]]))
+
+
+def drop_start(following, k):
+    """Start for K components from a fit with K+1: component k is removed, the others share its weight."""
+    weights = np.delete(following["weights"], k)
+    return weights / weights.sum(), np.delete(following["means"], k, axis=0), np.delete(following["covs"], k, axis=0)
 
 
 def run_em(X, weights, means, covs, floor, max_iter=1000, tol=1e-7):
