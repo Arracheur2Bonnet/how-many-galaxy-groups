@@ -53,10 +53,12 @@ SDSS, 10,950 velocities (`b_sdss_1d.py`, `b_floor.py`, `b_simulation.py`, `b_cha
 
 ## Section 6: classes and redshifts
 
+The scores hold for objects that the SDSS selected for spectroscopy, which may differ from the rest of the images.
+
 (`e_classify.py`, `e_robust.py`, `f_photoz.py`)
 
-- The robust covariances keep 90 % of each class and set aside 14 % of the objects. The macro-F1 of the robust QDA goes from
-  0.70 to 0.82 when this share goes from 50 to 95 %.
+- The robust covariances keep 90 % of each class and set aside 14 % of the objects. The macro-F1 of the robust QDA is
+  0.70, 0.75, 0.82, 0.80 and 0.79 when this share is 50, 60, 75, 90 and 95 %.
 - Huber makes fewer large errors than least squares in 18 of the 20 splits. When the wrong labels have a random sign, it gains
   little: 1.74 % against 1.80 %.
 - The Huber threshold (1.345 residual scales) matters little: from 0.5 to 3 the validation NMAD changes by less than 3 %.
