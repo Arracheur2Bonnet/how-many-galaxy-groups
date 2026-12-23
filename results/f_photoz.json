@@ -7,16 +7,19 @@
     "linear, clean": {
       "least squares": {
         "rmse": 0.022668133336359753,
+        "rmse_without_5_worst": 0.020992056942105316,
         "nmad": 0.02009235301302533,
         "outlier_share": 0.024619743513271695
       },
       "ridge": {
         "rmse": 0.02303038975546833,
+        "rmse_without_5_worst": 0.021589373768072847,
         "nmad": 0.020819712566470503,
         "outlier_share": 0.027721443483447662
       },
       "Huber (IRLS)": {
         "rmse": 0.02643140739772703,
+        "rmse_without_5_worst": 0.019825148049806972,
         "nmad": 0.01780010488133976,
         "outlier_share": 0.020504026245153593,
         "share_downweighted": 0.19886657387154502,
@@ -34,16 +37,19 @@
     "linear, 5% corrupted": {
       "least squares": {
         "rmse": 0.02438271057369932,
+        "rmse_without_5_worst": 0.022733724410639592,
         "nmad": 0.02025820623654072,
         "outlier_share": 0.028347748285117807
       },
       "ridge": {
         "rmse": 0.02470080364979644,
+        "rmse_without_5_worst": 0.02329347589055758,
         "nmad": 0.020989972858265097,
         "outlier_share": 0.030539815090963318
       },
       "Huber (IRLS)": {
         "rmse": 0.026268993145714827,
+        "rmse_without_5_worst": 0.01997158108006695,
         "nmad": 0.017914684972410295,
         "outlier_share": 0.020399642111541903,
         "share_downweighted": 0.21655398687611851,
@@ -63,16 +69,19 @@
     "linear, 5% random sign": {
       "least squares": {
         "rmse": 0.022701439921274304,
+        "rmse_without_5_worst": 0.021019998392975844,
         "nmad": 0.02012156794190897,
         "outlier_share": 0.024545183417834775
       },
       "ridge": {
         "rmse": 0.0230490232322887,
+        "rmse_without_5_worst": 0.02159604255468983,
         "nmad": 0.020819586450463622,
         "outlier_share": 0.027512675216224275
       },
       "Huber (IRLS)": {
         "rmse": 0.02600608386537765,
+        "rmse_without_5_worst": 0.019881686139339737,
         "nmad": 0.0178582564698893,
         "outlier_share": 0.020891738741425588,
         "share_downweighted": 0.21507257904155894,
@@ -90,16 +99,19 @@
     "quadratic, clean": {
       "least squares": {
         "rmse": 0.02155880077633992,
+        "rmse_without_5_worst": 0.018326258158659604,
         "nmad": 0.015831499227211304,
         "outlier_share": 0.017849686847599168
       },
       "ridge": {
         "rmse": 0.022740176465501735,
+        "rmse_without_5_worst": 0.019111430694137278,
         "nmad": 0.017200754615854158,
         "outlier_share": 0.01980316134804653
       },
       "Huber (IRLS)": {
         "rmse": 0.029464348014625635,
+        "rmse_without_5_worst": 0.018227649049331187,
         "nmad": 0.015216495502969251,
         "outlier_share": 0.01738741425589025,
         "share_downweighted": 0.2086597733147743,
@@ -117,16 +129,19 @@
     "quadratic, 5% corrupted": {
       "least squares": {
         "rmse": 0.02352060184939177,
+        "rmse_without_5_worst": 0.020317076093238216,
         "nmad": 0.01605526916186299,
         "outlier_share": 0.021339099314047122
       },
       "ridge": {
         "rmse": 0.024602821069844003,
+        "rmse_without_5_worst": 0.02105018040892787,
         "nmad": 0.01738513390674336,
         "outlier_share": 0.022725917089173875
       },
       "Huber (IRLS)": {
         "rmse": 0.029611758734734168,
+        "rmse_without_5_worst": 0.018320584296708735,
         "nmad": 0.01528933198470781,
         "outlier_share": 0.017417238294065017,
         "share_downweighted": 0.2244979121097634,
@@ -146,16 +161,19 @@
     "quadratic, 5% random sign": {
       "least squares": {
         "rmse": 0.021873845346830553,
+        "rmse_without_5_worst": 0.018437922043772707,
         "nmad": 0.015928456183402655,
         "outlier_share": 0.01796898300029824
       },
       "ridge": {
         "rmse": 0.02298027190256698,
+        "rmse_without_5_worst": 0.019270287185972765,
         "nmad": 0.01741066726099589,
         "outlier_share": 0.02038473009245452
       },
       "Huber (IRLS)": {
         "rmse": 0.029627626291229968,
+        "rmse_without_5_worst": 0.018244386290232364,
         "nmad": 0.01525690640609616,
         "outlier_share": 0.017447062332239784,
         "share_downweighted": 0.22461224895605486,
@@ -172,21 +190,25 @@
     },
     "LightGBM (squared loss), clean": {
       "rmse": 0.016747084858650015,
+      "rmse_without_5_worst": 0.01628397941772664,
       "nmad": 0.012944202932790866,
       "outlier_share": 0.0117804950790337
     },
     "LightGBM (squared loss), 5% corrupted": {
       "rmse": 0.02164138709009967,
+      "rmse_without_5_worst": 0.021187903916669085,
       "nmad": 0.01686961821231982,
       "outlier_share": 0.027602147330748582
     },
     "LightGBM (huber loss), clean": {
       "rmse": 0.01671814788806949,
+      "rmse_without_5_worst": 0.01619749392249247,
       "nmad": 0.012898638368284384,
       "outlier_share": 0.011303310468237399
     },
     "LightGBM (huber loss), 5% corrupted": {
       "rmse": 0.017077447785945766,
+      "rmse_without_5_worst": 0.0165427901400984,
       "nmad": 0.013074859884711446,
       "outlier_share": 0.01184014315538324
     }
@@ -195,16 +217,19 @@
     "linear, clean": {
       "least squares": {
         "rmse": 0.002033383279983258,
+        "rmse_without_5_worst": 0.0002742459067622353,
         "nmad": 0.0004614110771832707,
         "outlier_share": 0.0020238087760414305
       },
       "ridge": {
         "rmse": 0.001780548251766398,
+        "rmse_without_5_worst": 0.00041350332535372846,
         "nmad": 0.0005831156265834734,
         "outlier_share": 0.002845774341142956
       },
       "Huber (IRLS)": {
         "rmse": 0.006248162946539045,
+        "rmse_without_5_worst": 0.000554757498840068,
         "nmad": 0.0003085722529980991,
         "outlier_share": 0.002509254628376361,
         "share_downweighted": 0.0020555881690038297,
@@ -222,16 +247,19 @@
     "linear, 5% corrupted": {
       "least squares": {
         "rmse": 0.002043770483894825,
+        "rmse_without_5_worst": 0.00035017714818981276,
         "nmad": 0.0004839491017856207,
         "outlier_share": 0.0023605778025825434
       },
       "ridge": {
         "rmse": 0.0018258566844169203,
+        "rmse_without_5_worst": 0.0004673908480950593,
         "nmad": 0.0005978090289821508,
         "outlier_share": 0.0025731768100355486
       },
       "Huber (IRLS)": {
         "rmse": 0.006527542384064079,
+        "rmse_without_5_worst": 0.0005571635478451975,
         "nmad": 0.00032712853264830913,
         "outlier_share": 0.002337717619119049,
         "share_downweighted": 0.0022732751502931104,
@@ -251,16 +279,19 @@
     "linear, 5% random sign": {
       "least squares": {
         "rmse": 0.002030547799035585,
+        "rmse_without_5_worst": 0.00024937433052676765,
         "nmad": 0.0004966592299997512,
         "outlier_share": 0.001772210500059121
       },
       "ridge": {
         "rmse": 0.0017875762857902122,
+        "rmse_without_5_worst": 0.00039594830253029294,
         "nmad": 0.0006109599789589547,
         "outlier_share": 0.0027086975645311106
       },
       "Huber (IRLS)": {
         "rmse": 0.0062305524260766396,
+        "rmse_without_5_worst": 0.0005409831862976942,
         "nmad": 0.00031098903773399205,
         "outlier_share": 0.0025244511264412494,
         "share_downweighted": 0.0015872276049713684,
@@ -278,16 +309,19 @@
     "quadratic, clean": {
       "least squares": {
         "rmse": 0.0037665476548967673,
+        "rmse_without_5_worst": 0.0002836005832857686,
         "nmad": 0.00023928608572196909,
         "outlier_share": 0.0024796584906034693
       },
       "ridge": {
         "rmse": 0.00619920494114435,
+        "rmse_without_5_worst": 0.0005378951499895427,
         "nmad": 0.000920406933932799,
         "outlier_share": 0.0030754932243356433
       },
       "Huber (IRLS)": {
         "rmse": 0.015310892972659225,
+        "rmse_without_5_worst": 0.000526615404295476,
         "nmad": 0.00028077562753187757,
         "outlier_share": 0.002109088840827575,
         "share_downweighted": 0.0032621009967169533,
@@ -305,16 +339,19 @@
     "quadratic, 5% corrupted": {
       "least squares": {
         "rmse": 0.003989537771160054,
+        "rmse_without_5_worst": 0.00036914476270918185,
         "nmad": 0.00027292534679159016,
         "outlier_share": 0.0023168402434876503
       },
       "ridge": {
         "rmse": 0.006667511661265697,
+        "rmse_without_5_worst": 0.0005488463557967987,
         "nmad": 0.0010189898664448554,
         "outlier_share": 0.002396338732669331
       },
       "Huber (IRLS)": {
         "rmse": 0.015271443228252196,
+        "rmse_without_5_worst": 0.0005966427585935288,
         "nmad": 0.00028611252542719843,
         "outlier_share": 0.002328185990011779,
         "share_downweighted": 0.0036344638449050263,
@@ -334,16 +371,19 @@
     "quadratic, 5% random sign": {
       "least squares": {
         "rmse": 0.0037875512121206684,
+        "rmse_without_5_worst": 0.00029523873546779,
         "nmad": 0.0002894340766563391,
         "outlier_share": 0.00238382512895213
       },
       "ridge": {
         "rmse": 0.005947580709090182,
+        "rmse_without_5_worst": 0.0006849859792012289,
         "nmad": 0.0011273244149737913,
         "outlier_share": 0.003270155126765049
       },
       "Huber (IRLS)": {
         "rmse": 0.015723089921362572,
+        "rmse_without_5_worst": 0.0005464255258394611,
         "nmad": 0.00029496437731735503,
         "outlier_share": 0.002135076209853318,
         "share_downweighted": 0.003297090828895507,
@@ -360,21 +400,25 @@
     },
     "LightGBM (squared loss), clean": {
       "rmse": 0.00024458079425618664,
+      "rmse_without_5_worst": 0.00019349036599059503,
       "nmad": 0.00026905697880457043,
       "outlier_share": 0.0016565098809422985
     },
     "LightGBM (squared loss), 5% corrupted": {
       "rmse": 0.0004167946056725401,
+      "rmse_without_5_worst": 0.0003744803544810994,
       "nmad": 0.0004460374741414212,
       "outlier_share": 0.0027211472696876534
     },
     "LightGBM (huber loss), clean": {
       "rmse": 0.00021533902565214655,
+      "rmse_without_5_worst": 0.0001719675946149145,
       "nmad": 0.000245216617464354,
       "outlier_share": 0.0015407803582570224
     },
     "LightGBM (huber loss), 5% corrupted": {
       "rmse": 0.0002688502509587936,
+      "rmse_without_5_worst": 0.0002162055640516746,
       "nmad": 0.00027117699646350127,
       "outlier_share": 0.0016527469135099802
     }

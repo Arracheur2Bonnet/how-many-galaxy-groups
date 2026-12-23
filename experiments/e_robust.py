@@ -1,5 +1,5 @@
 """Part E, complement: why does one Gaussian per class do badly? QDA with the usual covariances against QDA with
-robust ones (minimum covariance determinant), which a few extreme magnitudes cannot inflate.
+robust ones (minimum covariance determinant), which the heavy tails of the classes cannot inflate.
 
 Split 0 is the split of e_classify.py; four other splits show the variability. Writes results/e_robust.json.
 """
@@ -22,7 +22,8 @@ STAR = 1
 def robust_qda(X_train, y_train, X_test):
     fits = [MinCovDet(support_fraction=0.9, random_state=0).fit(X_train[y_train == c]) for c in range(3)]
     log_density = log_gaussian(X_test, np.array([f.location_ for f in fits]), np.array([f.covariance_ for f in fits]))
-    return (log_density + np.log(np.bincount(y_train) / len(y_train))).argmax(axis=1)
+    left_out = float(np.mean(np.concatenate([~f.support_ for f in fits])))
+    return (log_density + np.log(np.bincount(y_train) / len(y_train))).argmax(axis=1), left_out
 
 
 def main():
@@ -30,12 +31,14 @@ def main():
     out = {}
     for seed in range(5):
         X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, stratify=y, random_state=seed)
+        robust, left_out = robust_qda(X_train, y_train, X_test)
         preds = {"QDA": QuadraticDiscriminantAnalysis(reg_param=1e-3).fit(X_train, y_train).predict(X_test),
-                 "robust QDA": robust_qda(X_train, y_train, X_test)}
+                 "robust QDA": robust}
         out[seed] = {name: {"macro_f1": float(f1_score(y_test, p, average="macro")),
                             "balanced_accuracy": float(balanced_accuracy_score(y_test, p)),
                             "stars_found": float(recall_score(y_test, p, average=None)[STAR])} for name, p in preds.items()}
-        print(seed, {n: {k: round(v, 3) for k, v in r.items()} for n, r in out[seed].items()}, flush=True)
+        out[seed]["share_left_out_by_robust_fit"] = left_out
+        print(seed, round(left_out, 3), {n: {k: round(v, 3) for k, v in r.items()} for n, r in out[seed].items() if n in preds}, flush=True)
     (ROOT / "results" / "e_robust.json").write_text(json.dumps(out, indent=2))
 
 

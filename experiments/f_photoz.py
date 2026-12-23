@@ -28,6 +28,7 @@ OUTLIER_LEVEL = 0.05  # |dz| / (1 + z) above this is called a catastrophic error
 def scores(z_true, z_pred):
     dz = (z_pred - z_true) / (1 + z_true)
     return {"rmse": float(np.sqrt(np.mean(dz ** 2))),
+            "rmse_without_5_worst": float(np.sqrt(np.mean(np.sort(np.abs(dz))[:-5] ** 2))),
             "nmad": float(1.4826 * np.median(np.abs(dz - np.median(dz)))),
             "outlier_share": float(np.mean(np.abs(dz) > OUTLIER_LEVEL))}
 
