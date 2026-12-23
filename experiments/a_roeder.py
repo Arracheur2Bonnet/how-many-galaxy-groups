@@ -22,6 +22,7 @@ WORKERS = 6
 # what happens when components are free to sit on two or three galaxies.
 FLOOR = 1e-3
 WEAK_FLOOR = 1e-6
+FLOORS = [1e-6, 1e-5, 1e-4, 3e-4, 1e-3, 3e-3, 1e-2]
 NAMES = ("aic", "aicc", "bic")
 
 
@@ -30,14 +31,14 @@ def heldout_score(args):
     return mixture_logpdf(x[test], fit_gmm(x[train], K, n_init=10, seed=seed, floor_scale=FLOOR))
 
 
-def cv_loglik(x, K, pool, n_splits=10, repeats=20):
+def cv_loglik(x, K, pool, n_splits=10, repeats=20, first_seed=0):
     """Held-out log-likelihood of every galaxy (higher is better), averaged over the repeats: repeating the
     folds gives no new galaxies, so the standard errors must be computed over the 82 galaxies, not over the folds."""
-    jobs = [(x, train, test, K, rep) for rep in range(repeats)
-            for train, test in KFold(n_splits, shuffle=True, random_state=rep).split(x)]
+    jobs = [(x, train, test, K, first_seed + rep) for rep in range(repeats)
+            for train, test in KFold(n_splits, shuffle=True, random_state=first_seed + rep).split(x)]
     scores = np.zeros((repeats, len(x)))
     for (_, _, test, _, rep), s in zip(jobs, pool.map(heldout_score, jobs)):
-        scores[rep, test] = s
+        scores[rep - first_seed, test] = s
     return scores.mean(axis=0)
 
 
@@ -76,22 +77,29 @@ def main():
     best["cv"] = best_cv
     # one-standard-error rule on the paired differences: the smallest K that loses less than one SE
     best["cv_1se"] = min(K for K in KS if table[K]["cv_loss"] <= table[K]["cv_loss_se"])
-    # does the choice depend on the number of folds? (82 folds: leave-one-out)
+    # does the choice depend on the number of folds (82 folds: leave-one-out) and on the random folds?
     by_folds = {}
-    for n_splits, repeats in ((5, 20), (10, 20), (20, 20), (82, 1)):
-        score = {K: cv_loglik(x, K, pool, n_splits, repeats) for K in KS}
+    for n_splits, repeats, first in ((5, 20, 0), (10, 20, 0), (20, 20, 0), (82, 1, 0), (10, 20, 100), (10, 20, 200), (20, 20, 100), (20, 20, 200)):
+        score = {K: cv_loglik(x, K, pool, n_splits, repeats, first) for K in KS}
         top = max(KS, key=lambda K: score[K].mean())
         loss = {K: score[top] - score[K] for K in KS}
         se = {K: float(loss[K].std(ddof=1) / np.sqrt(len(x))) for K in KS}
-        by_folds[n_splits] = {"best": top, "one_se": min(K for K in KS if loss[K].mean() <= se[K]),
+        by_folds[f"{n_splits}" if first == 0 else f"{n_splits}, folds {first}"] = result = {"best": top, "one_se": min(K for K in KS if loss[K].mean() <= se[K]),
                               "loss": {K: float(loss[K].mean()) for K in KS}, "loss_se": se}
-        print(n_splits, "folds: best", top, "one-SE", by_folds[n_splits]["one_se"], flush=True)
+        print(n_splits, "folds, seed", first, ": best", top, "one-SE", result["one_se"], flush=True)
+    # and on the variance floor?
+    by_floor = {}
+    for scale in FLOORS:
+        path = fit_path(x, KS, n_init=N_INIT, floor_scale=scale)
+        bic = {K: criteria(path[K]["loglik"], K, 1, len(x))["bic"] for K in KS}
+        by_floor[scale] = {"min_sd_kms": float(1000 * np.sqrt(scale * x.var(ddof=1))), "bic": bic, "best": min(bic, key=bic.get)}
+    print("BIC by floor", {f: v["best"] for f, v in by_floor.items()}, flush=True)
     weak_crit = {K: criteria(weak[K]["loglik"], K, 1, len(x)) for K in KS}
     best_weak = {name: min(KS, key=lambda K: weak_crit[K][name]) for name in NAMES}
     stability = subsample_choice(x, pool)
     pool.shutdown()
 
-    out = {"n": len(x), "floor_scale": FLOOR, "table": table, "best": best, "cv_by_folds": by_folds, "best_with_weak_guard": best_weak,
+    out = {"n": len(x), "floor_scale": FLOOR, "table": table, "best": best, "cv_by_folds": by_folds, "bic_by_floor": by_floor, "best_with_weak_guard": best_weak,
            "subsample_counts_K1_to_K8": stability,
            "components": {K: {"weights": fits[K]["weights"].tolist(), "means": fits[K]["means"].ravel().tolist(),
                               "sds": np.sqrt(fits[K]["covs"].ravel()).tolist()} for K in KS}}
