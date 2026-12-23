@@ -64,9 +64,13 @@ def one_split(X, y, seed):
     bad = rng.random(len(y_train)) < 0.05
     corrupted[bad] += rng.uniform(0.10, 0.25, bad.sum())
 
+    # the same errors with a random sign, to see how much of the effect comes from their common direction
+    signs = np.random.default_rng(1000 + seed).choice([-1, 1], len(y_train))
+    two_sided = np.where(bad, y_train + signs * (corrupted - y_train), y_train)
+
     results = {}
     for fname, (A_tr, A_te) in feats.items():
-        for label, target in (("clean", y_train), ("5% corrupted", corrupted)):
+        for label, target in (("clean", y_train), ("5% corrupted", corrupted), ("5% random sign", two_sided)):
             res, weights, _ = fit_all(A_tr, target, A_te, y_test)
             if label == "5% corrupted":
                 # share of the corrupted redshifts that IRLS down-weights, against the clean ones

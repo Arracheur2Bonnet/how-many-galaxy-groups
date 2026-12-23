@@ -76,12 +76,22 @@ def main():
     best["cv"] = best_cv
     # one-standard-error rule on the paired differences: the smallest K that loses less than one SE
     best["cv_1se"] = min(K for K in KS if table[K]["cv_loss"] <= table[K]["cv_loss_se"])
+    # does the choice depend on the number of folds? (82 folds: leave-one-out)
+    by_folds = {}
+    for n_splits, repeats in ((5, 20), (10, 20), (20, 20), (82, 1)):
+        score = {K: cv_loglik(x, K, pool, n_splits, repeats) for K in KS}
+        top = max(KS, key=lambda K: score[K].mean())
+        loss = {K: score[top] - score[K] for K in KS}
+        se = {K: float(loss[K].std(ddof=1) / np.sqrt(len(x))) for K in KS}
+        by_folds[n_splits] = {"best": top, "one_se": min(K for K in KS if loss[K].mean() <= se[K]),
+                              "loss": {K: float(loss[K].mean()) for K in KS}, "loss_se": se}
+        print(n_splits, "folds: best", top, "one-SE", by_folds[n_splits]["one_se"], flush=True)
     weak_crit = {K: criteria(weak[K]["loglik"], K, 1, len(x)) for K in KS}
     best_weak = {name: min(KS, key=lambda K: weak_crit[K][name]) for name in NAMES}
     stability = subsample_choice(x, pool)
     pool.shutdown()
 
-    out = {"n": len(x), "floor_scale": FLOOR, "table": table, "best": best, "best_with_weak_guard": best_weak,
+    out = {"n": len(x), "floor_scale": FLOOR, "table": table, "best": best, "cv_by_folds": by_folds, "best_with_weak_guard": best_weak,
            "subsample_counts_K1_to_K8": stability,
            "components": {K: {"weights": fits[K]["weights"].tolist(), "means": fits[K]["means"].ravel().tolist(),
                               "sds": np.sqrt(fits[K]["covs"].ravel()).tolist()} for K in KS}}

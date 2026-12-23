@@ -17,6 +17,9 @@ STRATEVA_CUT = 2.22  # u - r separating early and late types in Strateva et al. 
 KS = range(1, 7)
 
 
+Z_EDGES = [0.02, 0.04, 0.06, 0.08, 0.11, 0.13]
+
+
 def colour_sample(z_min, z_max):
     gal = main_sample(z_min, z_max)
     # a handful of galaxies have a failed u magnitude; they are not part of either population
@@ -54,6 +57,21 @@ def main():
     cov = two_2d["covs"][red_2d]
     red_sequence_slope = float(cov[0, 1] / cov[0, 0])  # d(u-r)/dM_r inside the red component
 
+    # no K-correction is applied, so the observed colours redden with redshift: the boundary in slices of
+    # redshift, and the slope of the red sequence at fixed redshift
+    by_z = []
+    for z_lo, z_hi in zip(Z_EDGES[:-1], Z_EDGES[1:]):
+        c = gal.loc[gal["z"].between(z_lo, z_hi), "u_r"].to_numpy()
+        fit = fit_path(c, range(1, 3), n_init=10, floor_scale=1e-3)[2]
+        a, b = np.sort(fit["means"].ravel())
+        g = np.linspace(a, b, 2001)
+        p = predict_proba(g, fit)[:, red_component(fit, 0)]
+        by_z.append({"z": [z_lo, z_hi], "n": len(c), "boundary": float(g[np.argmin(np.abs(p - 0.5))]), "red_mean": float(b)})
+    red_weight = np.sqrt(predict_proba(X2, two_2d)[:, red_2d])
+    A = np.column_stack([np.ones(len(gal)), gal["M_r"], gal["z"]])
+    slope_fixed_z = float(np.linalg.lstsq(A * red_weight[:, None], u_r * red_weight, rcond=None)[0][1])
+    print("boundary by redshift", by_z, "slope at fixed z", slope_fixed_z)
+
     # 3. environment: red share inside the groups of part C and outside, at the same luminosity
     shell = colour_sample(0.05, 0.10)
     labels = np.load(ROOT / "results" / "c_hdbscan_labels.npy")
@@ -77,6 +95,11 @@ def main():
         for name, mask in (("groups", sel & in_group), ("outside", sel & ~in_group)):
             p, n = is_red[mask].mean() if mask.any() else np.nan, int(mask.sum())
             row[name] = {"red_share": float(p), "n": n, "se": float(np.sqrt(p * (1 - p) / n)) if n else np.nan}
+        # the gap again, but only between galaxies of the same slice of redshift (0.01 wide)
+        z_cell = (shell["z"].to_numpy() / 0.01).astype(int)
+        cells = [(sel & in_group & (z_cell == c), sel & ~in_group & (z_cell == c)) for c in np.unique(z_cell)]
+        cells = [(a, b, 1 / (1 / a.sum() + 1 / b.sum())) for a, b in cells if a.any() and b.any()]
+        row["gap_fixed_z"] = float(np.average([is_red[a].mean() - is_red[b].mean() for a, b, _ in cells], weights=[w for *_, w in cells]))
         env["by_magnitude"].append(row)
 
     out = {"n": len(gal), "criteria_1d": crit_1d, "best_1d": best_1d, "boundary_two_components": boundary,
@@ -84,6 +107,7 @@ def main():
            "two_components_1d": {"weights": two["weights"].tolist(), "means": two["means"].ravel().tolist(),
                                  "sds": np.sqrt(two["covs"].ravel()).tolist()},
            "criteria_2d": crit_2d, "best_2d": best_2d, "red_sequence_slope": red_sequence_slope,
+           "red_sequence_slope_fixed_z": slope_fixed_z, "boundary_by_redshift": by_z,
            "red_share_whole_sample": float((predict_proba(X2, two_2d)[:, red_2d] > 0.5).mean()), "environment": env}
     (ROOT / "results" / "d_colours.json").write_text(json.dumps(out, indent=2))
     print(json.dumps({k: out[k] for k in ("best_1d", "boundary_two_components", "best_2d", "red_sequence_slope",
