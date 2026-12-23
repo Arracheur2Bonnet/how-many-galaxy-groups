@@ -55,7 +55,7 @@ def fig1_roeder():
     fig, axes = plt.subplots(1, 3, figsize=(WIDTH, 1.9))
     grid = np.linspace(7, 36, 800)
     axes[0].hist(x, bins=np.arange(7, 36.5, 0.75), density=True, color="0.82")
-    for K, style, label in ((3, "-", "K = 3 (BIC, CV)"), (5, "--", "K = 5 (AICc)")):
+    for K, style, label in ((3, "-", "K = 3 (BIC)"), (6, "--", "K = 6 (AIC, AICc)")):
         axes[0].plot(grid, mixture_1d(grid, a["components"][str(K)]), style, color="k", lw=0.9, label=label)
     axes[0].set(xlabel="velocity (1000 km/s)", ylabel="density", title="(a) The 82 galaxies", ylim=(0, 0.36))
     # headroom above the curves, so the legend sits on empty space
@@ -217,7 +217,7 @@ def fig5_spectra_and_labels():
                 title=f"(a) NMF templates (r = {h['rank']}), lines truncated")
     # each template is named after what its shape shows, next to its curve
     names = {blue: "emission lines, blue"}
-    names[red] = "red continuum, old stars"
+    names[red] = "red, old stars"
     # the other templates differ by their H alpha line, in emission or not
     for k in set(range(h["rank"])) - {blue, red}:
         line = H[k][np.abs(wave - 6563) < 6].max() / np.median(H[k])

@@ -27,15 +27,18 @@ NAMES = ("aic", "aicc", "bic")
 
 def heldout_score(args):
     x, train, test, K, seed = args
-    return mixture_logpdf(x[test], fit_gmm(x[train], K, n_init=10, seed=seed, floor_scale=FLOOR)).mean()
+    return mixture_logpdf(x[test], fit_gmm(x[train], K, n_init=10, seed=seed, floor_scale=FLOOR))
 
 
-def cv_loglik(x, K, pool, n_splits=10, repeats=5):
-    """Mean held-out log-likelihood per point (higher is better), with its standard error."""
+def cv_loglik(x, K, pool, n_splits=10, repeats=20):
+    """Held-out log-likelihood of every galaxy (higher is better), averaged over the repeats: repeating the
+    folds gives no new galaxies, so the standard errors must be computed over the 82 galaxies, not over the folds."""
     jobs = [(x, train, test, K, rep) for rep in range(repeats)
             for train, test in KFold(n_splits, shuffle=True, random_state=rep).split(x)]
-    scores = list(pool.map(heldout_score, jobs))
-    return float(np.mean(scores)), float(np.std(scores) / np.sqrt(len(scores)))
+    scores = np.zeros((repeats, len(x)))
+    for (_, _, test, _, rep), s in zip(jobs, pool.map(heldout_score, jobs)):
+        scores[rep, test] = s
+    return scores.mean(axis=0)
 
 
 def choice_on_subsample(args):
@@ -60,18 +63,19 @@ def main():
     weak = fit_path(x, KS, n_init=N_INIT, floor_scale=WEAK_FLOOR)
     pool = ProcessPoolExecutor(WORKERS)
     table = {}
+    cv = {K: cv_loglik(x, K, pool) for K in KS}
+    best_cv = max(KS, key=lambda K: cv[K].mean())
     for K, m in fits.items():
-        cv_mean, cv_se = cv_loglik(x, K, pool)
-        table[K] = {"loglik": m["loglik"], **criteria(m["loglik"], K, 1, len(x)), "cv_loglik": cv_mean,
-                    "cv_se": cv_se, "min_sd": float(np.sqrt(m["covs"].min())),
+        loss = cv[best_cv] - cv[K]  # paired: the same galaxies under the best K and under this one
+        table[K] = {"loglik": m["loglik"], **criteria(m["loglik"], K, 1, len(x)), "cv_loglik": float(cv[K].mean()),
+                    "cv_loss": float(loss.mean()), "cv_loss_se": float(loss.std(ddof=1) / np.sqrt(len(x))), "min_sd": float(np.sqrt(m["covs"].min())),
                     "distinct_local_optima": int(len(np.unique(np.round(m["all_logliks"], 3)))),
                     "loglik_weak_guard": weak[K]["loglik"], "min_sd_weak_guard": float(np.sqrt(weak[K]["covs"].min())),
                     "inertia_kmeans": float(KMeans(K, n_init=20, random_state=0).fit(x[:, None]).inertia_)}
     best = {name: min(KS, key=lambda K: table[K][name]) for name in NAMES}
-    best["cv"] = max(KS, key=lambda K: table[K]["cv_loglik"])
-    # one-standard-error rule: the smallest K whose CV score is within one SE of the best
-    top = table[best["cv"]]
-    best["cv_1se"] = min(K for K in KS if table[K]["cv_loglik"] >= top["cv_loglik"] - top["cv_se"])
+    best["cv"] = best_cv
+    # one-standard-error rule on the paired differences: the smallest K that loses less than one SE
+    best["cv_1se"] = min(K for K in KS if table[K]["cv_loss"] <= table[K]["cv_loss_se"])
     weak_crit = {K: criteria(weak[K]["loglik"], K, 1, len(x)) for K in KS}
     best_weak = {name: min(KS, key=lambda K: weak_crit[K][name]) for name in NAMES}
     stability = subsample_choice(x, pool)
@@ -110,7 +114,7 @@ def main():
     for K in ks:
         t = table[K]
         print(f"K={K} loglik={t['loglik']:.2f} AIC={t['aic']:.1f} AICc={t['aicc']:.1f} BIC={t['bic']:.1f} "
-              f"CV={t['cv_loglik']:.3f}+-{t['cv_se']:.3f} min_sd={t['min_sd']:.3f} "
+              f"CV={t['cv_loglik']:.3f} loss={t['cv_loss']:.3f}+-{t['cv_loss_se']:.3f} min_sd={t['min_sd']:.3f} "
               f"weak: ll={t['loglik_weak_guard']:.2f} min_sd={t['min_sd_weak_guard']:.3f}")
 
 

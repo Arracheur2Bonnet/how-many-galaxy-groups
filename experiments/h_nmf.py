@@ -76,7 +76,11 @@ def main():
     for k in range(r_best):
         rho = spearmanr(share[:, k], u_r).statistic
         links[k] = {"spearman_with_u_r": float(rho), "auc_blue_vs_red": float(roc_auc_score(~red, share[:, k]))}
-    out = {"n_spectra": len(V), "heldout_error_by_rank": heldout, "heldout_errors_all": errors.tolist(), "rank": r_best, "losses": results,
+    # H alpha emission measured on the spectra themselves, without the templates: equivalent width (Angstrom)
+    line, sides = np.abs(wave - 6563) <= 10, ((wave > 6490) & (wave < 6530)) | ((wave > 6600) & (wave < 6650))
+    ew = (V[:, line] / np.median(V[:, sides], axis=1, keepdims=True) - 1).sum(axis=1) * (wave[1] - wave[0])
+    halpha = {"blue": float((ew[~red] > 3).mean()), "red": float((ew[red] > 3).mean())}
+    out = {"n_spectra": len(V), "share_with_halpha_above_3A": halpha, "heldout_error_by_rank": heldout, "heldout_errors_all": errors.tolist(), "rank": r_best, "losses": results,
            "template_bluest": int(blue_pos), "links_with_colour": links,
            "missing_pixel_share": float(1 - M.mean())}
     (ROOT / "results" / "h_nmf.json").write_text(json.dumps(out, indent=2))

@@ -62,6 +62,7 @@ def main():
     labels = labels[keep]
     assert len(labels) == len(shell)
     is_red = predict_proba(shell[["M_r", "u_r"]].to_numpy(), two_2d)[:, red_2d] > 0.5
+    above_cut = shell["u_r"].to_numpy() > STRATEVA_CUT
     in_group = labels >= 0
     mag_bins = np.arange(-23.0, -19.4, 0.5)
     env = {"red_share_in_groups": float(is_red[in_group].mean()), "red_share_outside": float(is_red[~in_group].mean()),
@@ -69,6 +70,10 @@ def main():
     for lo, hi in zip(mag_bins[:-1], mag_bins[1:]):
         sel = shell["M_r"].between(lo, hi).to_numpy()
         row = {"M_r": [float(lo), float(hi)]}
+        # the same gap with a fixed colour cut instead of the mixture
+        a, b = (above_cut[sel & in_group], above_cut[sel & ~in_group])
+        row["gap_fixed_cut"] = float(a.mean() - b.mean())
+        row["gap_fixed_cut_se"] = float(np.sqrt(a.mean() * (1 - a.mean()) / len(a) + b.mean() * (1 - b.mean()) / len(b)))
         for name, mask in (("groups", sel & in_group), ("outside", sel & ~in_group)):
             p, n = is_red[mask].mean() if mask.any() else np.nan, int(mask.sum())
             row[name] = {"red_share": float(p), "n": n, "se": float(np.sqrt(p * (1 - p) / n)) if n else np.nan}

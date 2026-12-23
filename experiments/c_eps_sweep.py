@@ -14,7 +14,7 @@ from galaxies.sky import DATA, main_sample, positions
 from experiments.c_3d import MIN_PTS, Z_MAX, Z_MIN, summary
 
 ROOT = Path(__file__).resolve().parents[1]
-EPS = [1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.94]
+EPS = [1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.8, 2.0, 2.5, 3.0, 3.5, 4.0, 4.94]
 
 
 def main():

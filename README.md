@@ -44,14 +44,14 @@ python -m experiments.report_figures # the five figures of the report (run it af
 
 Each experiment writes its numbers to `results/*.json` and its figures to `figures/`. On a busy laptop, set
 `OMP_NUM_THREADS=1` (and its OpenBLAS/MKL equivalents): the scripts already run several processes, and
-multithreaded linear algebra on top of them slows everything down. Parts C (3-D mixture up to K = 40) and E
+multithreaded linear algebra on top of them slows everything down. Parts B (EM search on the full sample), C (3-D mixture up to K = 40) and E
 (Optuna searches) take the longest, from 20 minutes to about an hour.
 
 ## Data
 
 | File | Source | Content |
 |---|---|---|
-| `data/roeder_galaxies.csv` | Rdatasets, `MASS::galaxies` | 82 velocities (km/s) |
+| `data/roeder_galaxies.csv` | Rdatasets, `MASS::galaxies` | 82 velocities (km/s); the typo of the 78th, given on the help page of the dataset, is corrected by `fetch_data.py` |
 | `data/sdss_crb.csv` | SDSS DR18, SkyServer SQL | every object with a reliable spectroscopic redshift in RA 225-240 deg, Dec 25-35 deg (44,775 objects): position, redshift, class, magnitudes, Galactic extinction |
 | `data/abell_crb.csv` | NASA/IPAC Extragalactic Database | the 23 Abell clusters of the window, used to check parts B and C, and to set eps for the two baselines marked as tuned |
 
@@ -90,7 +90,8 @@ every component of the K+1 fit, splits again, and does the whole search twice. T
 BIC, 22 and 24 for AIC, so these numbers should be read as "about 12" and "about 24".
 
 The criteria AIC, AICc and BIC follow the scikit-learn convention (lower is better). Part A also uses the
-cross-validated held-out log-likelihood.
+cross-validated held-out log-likelihood; its standard errors are computed over the 82 galaxies, since repeating the
+folds adds no information.
 
 ## Limits
 

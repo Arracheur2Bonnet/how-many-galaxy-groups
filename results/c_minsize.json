@@ -20,6 +20,27 @@
     "chance_recovered": 1.8,
     "chance_galaxies": 5.761
   },
+  "8": {
+    "n_clusters": 144,
+    "noise_share": 0.43655632984901277,
+    "abell_recovered": 9,
+    "abell_total": 10,
+    "found_matching_an_abell": 8,
+    "median_size": 17.0,
+    "recovered_names": [
+      "Abell 2022",
+      "Abell 2056",
+      "Abell 2061",
+      "Abell 2065",
+      "Abell 2067",
+      "Abell 2079",
+      "Abell 2089",
+      "Abell 2092",
+      "Abell 2142"
+    ],
+    "chance_recovered": 1.062,
+    "chance_galaxies": 4.264
+  },
   "10": {
     "n_clusters": 110,
     "noise_share": 0.5091463414634146,
@@ -40,6 +61,44 @@
     ],
     "chance_recovered": 0.818,
     "chance_galaxies": 3.713
+  },
+  "12": {
+    "n_clusters": 75,
+    "noise_share": 0.5174216027874564,
+    "abell_recovered": 7,
+    "abell_total": 10,
+    "found_matching_an_abell": 6,
+    "median_size": 24.0,
+    "recovered_names": [
+      "Abell 2061",
+      "Abell 2065",
+      "Abell 2067",
+      "Abell 2079",
+      "Abell 2089",
+      "Abell 2092",
+      "Abell 2142"
+    ],
+    "chance_recovered": 0.555,
+    "chance_galaxies": 2.756
+  },
+  "15": {
+    "n_clusters": 58,
+    "noise_share": 0.5648954703832753,
+    "abell_recovered": 7,
+    "abell_total": 10,
+    "found_matching_an_abell": 6,
+    "median_size": 29.0,
+    "recovered_names": [
+      "Abell 2061",
+      "Abell 2065",
+      "Abell 2067",
+      "Abell 2079",
+      "Abell 2089",
+      "Abell 2092",
+      "Abell 2142"
+    ],
+    "chance_recovered": 0.441,
+    "chance_galaxies": 2.452
   },
   "20": {
     "n_clusters": 34,
@@ -79,5 +138,39 @@
     ],
     "chance_recovered": 0.136,
     "chance_galaxies": 1.132
-  }
+  },
+  "subsets_90": [
+    8,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    8,
+    9,
+    9,
+    9,
+    8,
+    8,
+    9,
+    9,
+    7,
+    9,
+    9
+  ],
+  "kmeans_110_by_seed": [
+    9,
+    9,
+    8,
+    8,
+    8,
+    8,
+    9,
+    6,
+    8,
+    8
+  ]
 }

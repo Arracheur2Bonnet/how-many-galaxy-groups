@@ -20,7 +20,7 @@ from galaxies.sky import DATA, chance_recovered, main_sample, match_clusters, po
 
 ROOT = Path(__file__).resolve().parents[1]
 Z_MIN, Z_MAX = 0.05, 0.10
-SQUASHES = [1, 2, 4, 6, 8, 12]
+SQUASHES = [1, 2, 3, 4, 5, 6, 7, 8, 12]
 # A velocity dispersion of about 600 km/s spreads a cluster over 600 / H0 ~ 9 Mpc along the line of sight,
 # against 1 to 2 Mpc across it: a ratio near 6. The other values are only a sensitivity study.
 SQUASH = 6

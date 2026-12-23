@@ -1,4 +1,5 @@
-"""Part C, complement: sensitivity of HDBSCAN to its only parameter, the minimum group size.
+"""Part C, complement: sensitivity of HDBSCAN to its only parameter, the minimum group size, and to the sample
+(random subsets of 90 % of the galaxies); sensitivity of k-means to its seed.
 
 Same galaxies and squash as part C. Chance levels as in part C (random points of the volume) and in
 c_chance.py (random galaxies). Writes results/c_minsize.json.
@@ -8,13 +9,14 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from sklearn.cluster import HDBSCAN
+from sklearn.cluster import HDBSCAN, KMeans
 
 from experiments.c_3d import SQUASH, Z_MAX, Z_MIN, summary
-from galaxies.sky import DATA, found_groups, main_sample, near_matrix, positions
+from galaxies.sky import DATA, found_groups, main_sample, match_clusters, near_matrix, positions
 
 ROOT = Path(__file__).resolve().parents[1]
-SIZES = [5, 10, 20, 40]
+SIZES = [5, 8, 10, 12, 15, 20, 40]
+SUBSETS = 20
 
 
 def chance_galaxies(found, gal, n_known, draws=1000, seed=0):
@@ -40,6 +42,13 @@ def main():
         out[m] = s
         print(m, s["n_clusters"], round(s["noise_share"], 2), s["abell_recovered"], s["chance_recovered"],
               s["chance_galaxies"], flush=True)
+    recovered = lambda labels, g: int(match_clusters(labels, g, abell)[0].sum())
+    rng = np.random.default_rng(0)
+    subsets = [np.sort(rng.choice(len(gal), int(0.9 * len(gal)), replace=False)) for _ in range(SUBSETS)]
+    out["subsets_90"] = [recovered(HDBSCAN(min_cluster_size=10).fit_predict(X[i]), gal.iloc[i].reset_index(drop=True))
+                         for i in subsets]
+    out["kmeans_110_by_seed"] = [recovered(KMeans(110, n_init=10, random_state=s).fit_predict(X), gal) for s in range(10)]
+    print("90 % subsets", out["subsets_90"], "k-means seeds", out["kmeans_110_by_seed"], flush=True)
     (ROOT / "results" / "c_minsize.json").write_text(json.dumps(out, indent=2))
 
 

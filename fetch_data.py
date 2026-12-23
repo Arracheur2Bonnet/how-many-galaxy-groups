@@ -2,7 +2,8 @@
 
     python fetch_data.py
 
-- data/roeder_galaxies.csv : the 82 velocities of Roeder (1990), from Rdatasets (MASS::galaxies)
+- data/roeder_galaxies.csv : the 82 velocities of Roeder (1990), from Rdatasets (MASS::galaxies),
+                             with the typo of its 78th value corrected
 - data/sdss_crb.csv        : every SDSS DR18 object with a reliable spectroscopic redshift in the
                              Corona Borealis window (RA 225-240 deg, Dec 25-35 deg), with photometry
 - data/abell_crb.csv       : known Abell clusters of the window (position, redshift), from NASA/IPAC NED,
@@ -60,6 +61,9 @@ def abell_clusters(numbers):
 def main():
     DATA.mkdir(exist_ok=True)
     roeder = pd.read_csv(ROEDER_URL).rename(columns={"dat": "velocity_kms"})[["velocity_kms"]]
+    # typo of the MASS dataset, given on its help page: the 78th velocity should be 26960
+    assert roeder.loc[77, "velocity_kms"] == 26690
+    roeder.loc[77, "velocity_kms"] = 26960
     roeder.to_csv(DATA / "roeder_galaxies.csv", index=False)
     crb = skyserver(CRB_QUERY)
     crb.to_csv(DATA / "sdss_crb.csv", index=False)
