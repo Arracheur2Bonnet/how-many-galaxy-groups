@@ -17,6 +17,7 @@ from galaxies.sky import DATA, main_sample
 ROOT = Path(__file__).resolve().parents[1]
 RANKS = range(1, 9)
 REPEATS = 5
+R_SHOWN = 4  # rank found below; used to repeat the fit with other starts
 LINES = {"[OII]": 3727, "Ca H+K": 3950, "H$\\beta$": 4861, "[OIII]": 5007, "Mg b": 5175, "Na D": 5893,
          "H$\\alpha$": 6563}
 
@@ -38,6 +39,18 @@ def heldout_for_rank(args):
     r, seed = args
     V, M, _, _ = load()
     return heldout_error(V, r, M, hide=0.1, n_iter=300, seed=seed)
+
+
+def link_for_start(seed):
+    """Correlation of the bluest template's share with u - r, and its AUC, for one random start."""
+    V, M, wave, ids = load()
+    W, H, _ = nmf(V, R_SHOWN, M, loss="frobenius", n_iter=600, seed=seed)
+    scale = np.median(H, axis=1)
+    W, H = W * scale, H / scale[:, None]
+    k = np.argmax(H[:, wave < 4000].mean(axis=1) / H[:, (wave > 6000) & (wave < 6500)].mean(axis=1))
+    u_r = main_sample(0.02, 0.13).set_index("specobjid").loc[ids, "u_r"].to_numpy()
+    share = W[:, k] / W.sum(axis=1)
+    return float(spearmanr(share, u_r).statistic), float(roc_auc_score(u_r <= 2.22, share))
 
 
 def main():
@@ -80,7 +93,10 @@ def main():
     line, sides = np.abs(wave - 6563) <= 10, ((wave > 6490) & (wave < 6530)) | ((wave > 6600) & (wave < 6650))
     ew = (V[:, line] / np.median(V[:, sides], axis=1, keepdims=True) - 1).sum(axis=1) * (wave[1] - wave[0])
     halpha = {"blue": float((ew[~red] > 3).mean()), "red": float((ew[red] > 3).mean())}
-    out = {"n_spectra": len(V), "share_with_halpha_above_3A": halpha, "heldout_error_by_rank": heldout, "heldout_errors_all": errors.tolist(), "rank": r_best, "losses": results,
+    assert r_best == R_SHOWN
+    with ProcessPoolExecutor(6) as pool:
+        by_start = list(pool.map(link_for_start, range(10)))
+    out = {"links_by_start": by_start, "n_spectra": len(V), "share_with_halpha_above_3A": halpha, "heldout_error_by_rank": heldout, "heldout_errors_all": errors.tolist(), "rank": r_best, "losses": results,
            "template_bluest": int(blue_pos), "links_with_colour": links,
            "missing_pixel_share": float(1 - M.mean())}
     (ROOT / "results" / "h_nmf.json").write_text(json.dumps(out, indent=2))

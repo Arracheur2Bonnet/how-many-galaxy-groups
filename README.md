@@ -96,8 +96,8 @@ folds adds no information.
 
 ## Limits
 
-- Colours and absolute magnitudes have no K-correction, so the observed colours redden with redshift (part D gives the
-  red-blue boundary in slices of redshift).
+- Colours and absolute magnitudes have no K-correction, so the observed colours redden with redshift. Part D gives the
+  red-blue boundary in slices of redshift, for all galaxies and for luminous ones only, since the flux limit moves it too.
 - The SDSS main sample is limited in apparent brightness: far away, only the brightest galaxies are seen, so the
   number of galaxies per redshift mixes real structures and this selection.
 - In redshift space, the galaxies of a cluster are spread along the line of sight by their own motions. Part C

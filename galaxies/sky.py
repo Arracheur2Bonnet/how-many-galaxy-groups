@@ -10,12 +10,14 @@ C_KMS = 299792.458
 WINDOW_CENTRE = (232.5, 30.0)  # RA, Dec of the centre of the Corona Borealis window (deg)
 
 
-def main_sample(z_min, z_max):
+def main_sample(z_min, z_max, dust_corrected_limit=False):
     """Galaxies of the SDSS main sample (Petrosian r < 17.77) in a redshift range, with
-    magnitudes corrected for the dust of our own galaxy."""
+    magnitudes corrected for the dust of our own galaxy. The limit itself is applied to the magnitude before
+    this correction; the official SDSS definition applies it after (dust_corrected_limit=True, 6 % more galaxies)."""
     # sorted, because HDBSCAN and the saved labels depend on the order of the rows
     df = pd.read_csv(DATA / "sdss_crb.csv").sort_values("specobjid")
-    gal = df[(df["class"] == "GALAXY") & (df["petroMag_r"] < 17.77) & df["z"].between(z_min, z_max)].copy()
+    limit = df["petroMag_r"] - df["extinction_r"] * dust_corrected_limit
+    gal = df[(df["class"] == "GALAXY") & (limit < 17.77) & df["z"].between(z_min, z_max)].copy()
     for band, ext in zip(["u", "g", "r", "i", "zmag"], ["u", "g", "r", "i", "z"]):
         gal[band + "0"] = gal[band] - gal["extinction_" + ext]
     gal["u_r"] = gal["u0"] - gal["r0"]

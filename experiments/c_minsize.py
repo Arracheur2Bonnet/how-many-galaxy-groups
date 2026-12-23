@@ -1,4 +1,4 @@
-"""Part C, complement: sensitivity of HDBSCAN to its only parameter, the minimum group size, and to the sample
+"""Part C, complement: sensitivity of HDBSCAN to its two parameters, the minimum group size and the number of neighbours, and to the sample
 (random subsets of 90 % of the galaxies); sensitivity of k-means to its seed.
 
 Same galaxies and squash as part C. Chance levels as in part C (random points of the volume) and in
@@ -47,6 +47,15 @@ def main():
     subsets = [np.sort(rng.choice(len(gal), int(0.9 * len(gal)), replace=False)) for _ in range(SUBSETS)]
     out["subsets_90"] = [recovered(HDBSCAN(min_cluster_size=10).fit_predict(X[i]), gal.iloc[i].reset_index(drop=True))
                          for i in subsets]
+    # min_samples, the number of neighbours of the density estimate, is min_cluster_size by default
+    out["by_min_samples"] = {k: recovered(HDBSCAN(min_cluster_size=10, min_samples=k).fit_predict(X), gal)
+                             for k in (2, 3, 5, 10, 15, 20, 30)}
+    # and with the magnitude limit applied after the dust correction
+    full = main_sample(Z_MIN, Z_MAX, dust_corrected_limit=True)
+    X_full = positions(full["ra"], full["dec"], full["z"], los_squash=SQUASH)
+    out["dust_corrected_limit"] = {"n": len(full), "n_1d": len(main_sample(0.02, 0.13, dust_corrected_limit=True)),
+                                   "recovered": recovered(HDBSCAN(min_cluster_size=10).fit_predict(X_full), full)}
+    print("min_samples", out["by_min_samples"], "dust-corrected limit", out["dust_corrected_limit"], flush=True)
     out["kmeans_110_by_seed"] = [recovered(KMeans(110, n_init=10, random_state=s).fit_predict(X), gal) for s in range(10)]
     print("90 % subsets", out["subsets_90"], "k-means seeds", out["kmeans_110_by_seed"], flush=True)
     (ROOT / "results" / "c_minsize.json").write_text(json.dumps(out, indent=2))

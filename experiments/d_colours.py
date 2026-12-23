@@ -60,13 +60,23 @@ def main():
     # no K-correction is applied, so the observed colours redden with redshift: the boundary in slices of
     # redshift, and the slope of the red sequence at fixed redshift
     by_z = []
-    for z_lo, z_hi in zip(Z_EDGES[:-1], Z_EDGES[1:]):
-        c = gal.loc[gal["z"].between(z_lo, z_hi), "u_r"].to_numpy()
+    # the flux limit keeps only luminous, redder galaxies far away: the slices are fitted again on galaxies
+    # luminous enough to be seen in every slice
+    luminous = gal["M_r"].between(-23, -21.2)
+    for z_lo, z_hi, keep, name in [(a, b, k, n) for k, n in ((gal["M_r"] < 0, "all"), (luminous, "luminous"))
+                                   for a, b in zip(Z_EDGES[:-1], Z_EDGES[1:])]:
+        c = gal.loc[gal["z"].between(z_lo, z_hi) & keep, "u_r"].to_numpy()
         fit = fit_path(c, range(1, 3), n_init=10, floor_scale=1e-3)[2]
         a, b = np.sort(fit["means"].ravel())
         g = np.linspace(a, b, 2001)
         p = predict_proba(g, fit)[:, red_component(fit, 0)]
-        by_z.append({"z": [z_lo, z_hi], "n": len(c), "boundary": float(g[np.argmin(np.abs(p - 0.5))]), "red_mean": float(b)})
+        rng = np.random.default_rng(0)
+        boot = []
+        for _ in range(50):
+            f = fit_path(rng.choice(c, int(0.8 * len(c)), replace=False), range(1, 3), n_init=3, floor_scale=1e-3)[2]
+            h = np.linspace(*np.sort(f["means"].ravel()), 2001)
+            boot.append(h[np.argmin(np.abs(predict_proba(h, f)[:, red_component(f, 0)] - 0.5))])
+        by_z.append({"sample": name, "range_80pct_subsamples": np.percentile(boot, [10, 90]).tolist(), "z": [z_lo, z_hi], "n": len(c), "boundary": float(g[np.argmin(np.abs(p - 0.5))]), "red_mean": float(b)})
     red_weight = np.sqrt(predict_proba(X2, two_2d)[:, red_2d])
     A = np.column_stack([np.ones(len(gal)), gal["M_r"], gal["z"]])
     slope_fixed_z = float(np.linalg.lstsq(A * red_weight[:, None], u_r * red_weight, rcond=None)[0][1])
