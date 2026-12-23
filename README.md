@@ -8,6 +8,7 @@ Gaussian mixtures fitted by an EM algorithm written from scratch, then asks the 
 public SDSS survey in the same part of the sky: along the line of sight (1-D), in space (3-D) and in colour.
 
 The report: [`report/AML_project_Bouazza_galaxies.pdf`](report/AML_project_Bouazza_galaxies.pdf).
+The checks that did not fit in it: [`ROBUSTNESS.md`](ROBUSTNESS.md).
 
 ## Installation
 
