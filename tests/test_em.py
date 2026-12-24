@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 from sklearn.mixture import GaussianMixture
 
-from galaxies.em import criteria, drop_start, fit_gmm, mixture_logpdf, n_parameters, split_start
+from galaxies.em import criteria, drop_start, fit_gmm, fit_path, mixture_logpdf, n_parameters, split_start
 
 
 def three_bumps(n=600, seed=1):
@@ -58,7 +58,6 @@ def test_floor_prevents_collapse():
 
 
 def test_path_loglik_increases_with_k():
-    from galaxies.em import fit_path
     x = three_bumps(2000)
     fits = fit_path(x, range(1, 13), n_init=1)
     logliks = [fits[K]["loglik"] for K in range(1, 13)]

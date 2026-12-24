@@ -2,8 +2,7 @@
 
 To see what robustness buys, 5 % of the training redshifts are also pushed 0.10 to 0.25 too high, as if an
 emission line had been misidentified; every model is scored on the same clean test set. All scores are means
-over 20 random splits.
-Writes results/f_photoz.json and figures/f_*.pdf.
+over 20 random splits. Writes results/f_photoz.json and figures/f_*.pdf.
 """
 import json
 from pathlib import Path
@@ -19,7 +18,7 @@ from galaxies.robust import huber_irls, predict
 from galaxies.sky import main_sample
 
 ROOT = Path(__file__).resolve().parents[1]
-DELTA = 1.345    # the lecture's value: 95 % efficiency when the noise is Gaussian
+DELTA = 1.345  # the usual value: 95 % efficiency when the noise is Gaussian
 DELTAS = [0.5, 1.0, 1.345, 2.0, 3.0, 5.0, 1e9]  # only for the sensitivity curve, on a validation split
 SPLITS = 20
 OUTLIER_LEVEL = 0.05  # |dz| / (1 + z) above this is called a catastrophic error
@@ -106,7 +105,8 @@ def main():
     for seed in range(SPLITS):
         results, last = one_split(X, y, seed)
         runs.append(results)
-        print(seed, {m: round(100 * r["outlier_share"], 2) for m, r in results["quadratic, 5% corrupted"].items()}, flush=True)
+        print(seed, {m: round(100 * r["outlier_share"], 2)
+                     for m, r in results["quadratic, 5% corrupted"].items()}, flush=True)
     results = combine(runs, np.mean)
     ols_minus_huber = [100 * (r["quadratic, 5% corrupted"]["least squares"]["outlier_share"]
                               - r["quadratic, 5% corrupted"]["Huber (IRLS)"]["outlier_share"]) for r in runs]
@@ -124,7 +124,8 @@ def main():
         pred = predict(coef, A_te)
         ax.scatter(y_test, pred, s=0.5, alpha=0.3, color="k")
         ax.plot([0, 0.3], [0, 0.3], color="tab:red", lw=1)
-        ax.set(xlim=(0, 0.3), ylim=(0, 0.3), xlabel="spectroscopic z", title=f"{name}, NMAD = {scores(y_test, pred)['nmad']:.4f}")
+        ax.set(xlim=(0, 0.3), ylim=(0, 0.3), xlabel="spectroscopic z",
+               title=f"{name}, NMAD = {scores(y_test, pred)['nmad']:.4f}")
     axes[0].set_ylabel("z from colours")
     fig.suptitle("Trained with 5 % of the redshifts pushed 0.10 to 0.25 too high", fontsize=10)
     fig.tight_layout()

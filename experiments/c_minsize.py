@@ -1,5 +1,5 @@
-"""Part C, complement: sensitivity of HDBSCAN to its two parameters, the minimum group size and the number of neighbours, and to the sample
-(random subsets of 90 % of the galaxies); sensitivity of k-means to its seed.
+"""Part C, complement: sensitivity of HDBSCAN to its two parameters (minimum group size, number of neighbours) and to
+the sample (random subsets of 90 % of the galaxies); sensitivity of k-means to its seed.
 
 Same galaxies and squash as part C. Chance levels as in part C (random points of the volume) and in
 c_chance.py (random galaxies). Writes results/c_minsize.json.
@@ -56,7 +56,8 @@ def main():
     out["dust_corrected_limit"] = {"n": len(full), "n_1d": len(main_sample(0.02, 0.13, dust_corrected_limit=True)),
                                    "recovered": recovered(HDBSCAN(min_cluster_size=10).fit_predict(X_full), full)}
     print("min_samples", out["by_min_samples"], "dust-corrected limit", out["dust_corrected_limit"], flush=True)
-    out["kmeans_110_by_seed"] = [recovered(KMeans(110, n_init=10, random_state=s).fit_predict(X), gal) for s in range(10)]
+    out["kmeans_110_by_seed"] = [recovered(KMeans(110, n_init=10, random_state=s).fit_predict(X), gal)
+                                 for s in range(10)]
     print("90 % subsets", out["subsets_90"], "k-means seeds", out["kmeans_110_by_seed"], flush=True)
     (ROOT / "results" / "c_minsize.json").write_text(json.dumps(out, indent=2))
 

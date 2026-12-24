@@ -12,8 +12,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from experiments.b_sdss_1d import C_KMS, Z_MAX, Z_MIN, load_velocities
-from galaxies.sky import DATA
+from experiments.b_sdss_1d import Z_MAX, Z_MIN, load_velocities
+from galaxies.sky import C_KMS, DATA
 
 ROOT = Path(__file__).resolve().parents[1]
 MAX_DV = 1.5             # 1000 km/s
@@ -38,7 +38,8 @@ def main():
     p_galaxies = float(near(load_velocities()).mean())
     n = len(means)
     out = {"n_cluster_width": n, "matched": matched, "means_1000kms": means.tolist(), "n_abell": len(v_abell),
-           "p_uniform": p_uniform, "expected_uniform": n * p_uniform, "p_at_least_matched_uniform": at_least(matched, n, p_uniform),
+           "p_uniform": p_uniform, "expected_uniform": n * p_uniform,
+           "p_at_least_matched_uniform": at_least(matched, n, p_uniform),
            "p_galaxies": p_galaxies, "expected_galaxies": n * p_galaxies,
            "p_at_least_matched_galaxies": at_least(matched, n, p_galaxies)}
     print(json.dumps(out, indent=2))

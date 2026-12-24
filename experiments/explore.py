@@ -1,4 +1,4 @@
-"""Step 1: first look at the SDSS Corona Borealis window, and the cleaning it needs.
+"""First look at the SDSS Corona Borealis window, and the cleaning it needs.
 
 Writes results/explore.json and figures/explore.pdf.
 """
@@ -10,8 +10,9 @@ import numpy as np
 import pandas as pd
 from astropy.cosmology import Planck18
 
+from galaxies.sky import C_KMS
+
 ROOT = Path(__file__).resolve().parents[1]
-C_KMS = 299792.458
 
 
 def main():
@@ -30,9 +31,8 @@ def main():
     # the SDSS main galaxy sample is limited to Petrosian r < 17.77: beyond, spectra come from other programmes
     report["share_galaxies_petro_r_lt_17.77"] = float((gal["petroMag_r"] < 17.77).mean())
 
-    for b, e in zip(["u", "g", "r", "i", "zmag"], ["extinction_u", "extinction_g", "extinction_r",
-                                                  "extinction_i", "extinction_z"]):
-        gal[b + "0"] = gal[b] - gal[e]  # corrected for dust in our own galaxy
+    for b, e in zip(bands, ["u", "g", "r", "i", "z"]):
+        gal[b + "0"] = gal[b] - gal["extinction_" + e]  # corrected for dust in our own galaxy
     gal["u_r"] = gal["u0"] - gal["r0"]
     near = gal[(gal["z"] > 0.01) & (gal["z"] < 0.2)].copy()
     near["M_r"] = near["r0"] - Planck18.distmod(near["z"].to_numpy()).value

@@ -12,14 +12,12 @@ import numpy as np
 import pandas as pd
 from matplotlib.patches import Ellipse
 from scipy.stats import norm
-from sklearn.decomposition import PCA
 from sklearn.manifold import TSNE
-from sklearn.neighbors import NearestNeighbors
 from sklearn.preprocessing import StandardScaler
 
-from galaxies.em import fit_path, mixture_logpdf
-from galaxies.sky import C_KMS, DATA, found_groups, is_near, main_sample, positions
 from experiments import c_3d, d_colours, e_classify, h_nmf
+from galaxies.em import fit_path
+from galaxies.sky import C_KMS, DATA, found_groups, is_near, main_sample, positions
 
 ROOT = Path(__file__).resolve().parents[1]
 FIG = ROOT / "figures"
@@ -27,7 +25,6 @@ WIDTH = 6.7  # inches: the text width of an A4 page with 2 cm margins
 plt.rcParams.update({"font.size": 7.5, "axes.titlesize": 8, "axes.labelsize": 7.5, "legend.fontsize": 6.5,
                      "xtick.labelsize": 6.5, "ytick.labelsize": 6.5, "axes.spines.top": False,
                      "axes.spines.right": False, "savefig.bbox": "tight", "savefig.pad_inches": 0.02})
-
 
 LABEL = {"aic": "AIC", "aicc": "AICc", "bic": "BIC"}
 # label offsets (points) for the Abell clusters of figure 3c that sit close to each other
@@ -89,7 +86,8 @@ def fig2_sdss_1d():
     axes[0].axvline(82, color="0.5", ls=":", lw=0.8)
     axes[0].set_ylim(-2.5, None)
     axes[0].text(92, -2.0, "Roeder's N", fontsize=6, color="0.4")
-    axes[0].set(xscale="log", xlabel="number of galaxies N", ylabel="K chosen", title="(a) K chosen against sample size")
+    axes[0].set(xscale="log", xlabel="number of galaxies N", ylabel="K chosen",
+                title="(a) K chosen against sample size")
     axes[0].legend(frameon=False, loc="upper left")
     grid = np.linspace(6, 39, 2000)
     axes[1].hist(v, bins=np.arange(6, 39.2, 0.2), density=True, color="0.82")
@@ -98,7 +96,8 @@ def fig2_sdss_1d():
     for c in comps_aic:
         axes[1].plot(grid, c["weight"] * norm.pdf(grid, c["mean_1000kms"], c["sd_1000kms"]), lw=0.5)
     for K, style, crit in ((k_aic, "-", "AIC"), (k_bic, "--", "BIC")):
-        total = sum(c["weight"] * norm.pdf(grid, c["mean_1000kms"], c["sd_1000kms"]) for c in b["components_full"][str(K)])
+        total = sum(c["weight"] * norm.pdf(grid, c["mean_1000kms"], c["sd_1000kms"])
+                    for c in b["components_full"][str(K)])
         axes[1].plot(grid, total, style, color="k", lw=0.8, label=f"mixture, K = {K} ({crit})")
     near = abell[abell["z"].between(0.02, 0.13)]
     axes[1].plot(near["z"] * C_KMS / 1000, np.full(len(near), 0.117), "v", color="tab:red", ms=3,
@@ -127,7 +126,8 @@ def fig3_space():
     axes[1].axhline(c["methods"]["HDBSCAN"]["abell_recovered"], color="tab:red", ls="--", lw=0.9,
                     label="HDBSCAN (no $\\varepsilon$)")
     axes[1].axvline(c["eps_chosen"], color="0.5", ls=":", lw=0.8)
-    axes[1].text(c["eps_chosen"] - 0.14, 2.6, "10-NN knee", fontsize=6, color="0.4", rotation=90, ha="right", va="center")
+    axes[1].text(c["eps_chosen"] - 0.14, 2.6, "10-NN knee", fontsize=6, color="0.4", rotation=90,
+                 ha="right", va="center")
     axes[1].set(xlabel="$\\varepsilon$ (Mpc)", ylabel="Abell recovered (of 10)", ylim=(-0.4, 10.4),
                 title=f"(b) Recovery against $\\varepsilon$ (squash {c['squash_chosen']})")
     axes[1].legend(frameon=False, loc="center right")
@@ -140,7 +140,8 @@ def fig3_space():
     for i, cl in abell.iterrows():
         for label, (ra, dec, z, _) in found.items():
             if is_near(ra, dec, z, cl["ra"], cl["dec"], cl["z"]):
-                axes[2].scatter(gal["ra"][labels == label], gal["dec"][labels == label], s=1.2, color=colours[i % 10], lw=0)
+                axes[2].scatter(gal["ra"][labels == label], gal["dec"][labels == label], s=1.2,
+                                color=colours[i % 10], lw=0)
         short = cl["name"].replace("Abell ", "A")
         offset, ha = OFFSETS.get(short, ((4, 3), "left"))
         axes[2].annotate(short, (cl["ra"], cl["dec"]), xytext=offset, textcoords="offset points", fontsize=5, ha=ha)
@@ -167,7 +168,8 @@ def fig4_colour():
                      color="tab:red" if comps["means"][k] > 2.5 else "tab:blue", lw=0.9)
     axes[0].axvline(d["boundary_two_components"], ymax=0.7, color="k", lw=0.8,
                     label=f"equal posterior ({d['boundary_two_components']:.2f})")
-    axes[0].axvline(d["strateva_cut"], ymax=0.7, color="k", ls=":", lw=0.8, label=f"Strateva et al. cut ({d['strateva_cut']})")
+    axes[0].axvline(d["strateva_cut"], ymax=0.7, color="k", ls=":", lw=0.8,
+                    label=f"Strateva et al. cut ({d['strateva_cut']})")
     axes[0].set(xlabel="colour $u-r$", ylabel="density", title="(a) Colour, two-component mixture", ylim=(0, 1.75))
     axes[0].legend(frameon=False, loc="upper left")
     axes[1].scatter(X2[:, 0], X2[:, 1], s=0.2, alpha=0.25, color="k", lw=0)
@@ -203,8 +205,8 @@ def fig5_spectra_and_labels():
     offset = 2.6
     red = int(np.argmax(H[:, wave > 7500].mean(axis=1) / H[:, wave < 4500].mean(axis=1)))
     for k in range(h["rank"]):
-        # each template divided by its median: shapes are compared, emission lines are cut at the top
-        # emission lines are cut at 3.2 times the median, so that the line labels stay free at the top
+        # each template is divided by its median to compare shapes; emission lines are cut at 3.2 times the
+        # median, so that the line labels stay free at the top
         axes[0].plot(wave, np.minimum(H[k] / np.median(H[k]), 3.2) + offset * k, lw=0.5,
                      color={blue: "tab:blue", red: "tab:red"}.get(k, "0.35"))
     top = offset * h["rank"] + 2.4

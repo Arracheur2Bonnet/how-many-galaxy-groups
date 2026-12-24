@@ -1,7 +1,7 @@
 import numpy as np
 from astropy.cosmology import Planck18
 
-from galaxies.sky import is_near, positions, unit_vectors
+from galaxies.sky import is_near, near_matrix, positions, random_positions, unit_vectors
 
 
 def test_frame_change_keeps_distances_without_squash():
@@ -28,7 +28,6 @@ def test_is_near():
 
 
 def test_near_matrix_agrees_with_is_near():
-    from galaxies.sky import near_matrix
     rng = np.random.default_rng(1)
     ra, dec, z = rng.uniform(229, 232, 30), rng.uniform(27, 29, 30), rng.uniform(0.07, 0.075, 30)
     m = near_matrix(ra[:10], dec[:10], z[:10], ra[10:], dec[10:], z[10:])
@@ -38,7 +37,6 @@ def test_near_matrix_agrees_with_is_near():
 
 
 def test_random_positions_stay_in_the_window():
-    from galaxies.sky import random_positions
     ra, dec, z = random_positions(5000, 0.055, 0.095, np.random.default_rng(0))
     assert ra.min() >= 225 and ra.max() <= 240 and dec.min() >= 25 and dec.max() <= 35
     assert z.min() >= 0.055 and z.max() <= 0.095

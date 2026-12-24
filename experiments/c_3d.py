@@ -30,12 +30,12 @@ M_R_LIMIT = -20.6  # faintest absolute magnitude seen at z = 0.10 with r < 17.77
 
 
 def knee_eps(X, k=MIN_PTS):
-    """eps read off the sorted k-NN distance curve, as in the lecture: the point of the curve
-    farthest from the chord joining its two ends (where it bends upwards)."""
+    """eps read off the sorted k-NN distance curve: the point of the curve farthest from the
+    chord joining its two ends (where it bends upwards)."""
     dist = np.sort(NearestNeighbors(n_neighbors=k + 1).fit(X).kneighbors(X)[0][:, -1])
     t = np.linspace(0, 1, len(dist))
     y = (dist - dist[0]) / (dist[-1] - dist[0])
-    return float(dist[np.argmax(t - y)]), dist
+    return float(dist[np.argmax(t - y)])
 
 
 def summary(labels, gal, clusters):
@@ -65,16 +65,16 @@ def main():
     by_squash = {}
     for s in SQUASHES:
         X = positions(gal["ra"], gal["dec"], gal["z"], los_squash=s)
-        eps, _ = knee_eps(X)
+        eps = knee_eps(X)
         by_squash[s] = {"eps": eps,
                         "dbscan": summary(DBSCAN(eps=eps, min_samples=MIN_PTS).fit_predict(X), gal, abell),
                         "hdbscan": summary(HDBSCAN(min_cluster_size=MIN_PTS).fit_predict(X), gal, abell)}
-        print(s, {m: (by_squash[s][m]["n_clusters"], by_squash[s][m]["abell_recovered"]) for m in ("dbscan", "hdbscan")},
-              flush=True)
+        print(s, {m: (by_squash[s][m]["n_clusters"], by_squash[s][m]["abell_recovered"])
+                  for m in ("dbscan", "hdbscan")}, flush=True)
 
     # 2. the methods, at the squash fixed in advance
     X = positions(gal["ra"], gal["dec"], gal["z"], los_squash=SQUASH)
-    eps, _ = knee_eps(X)
+    eps = knee_eps(X)
     labels = {"HDBSCAN": HDBSCAN(min_cluster_size=MIN_PTS).fit_predict(X),
               "DBSCAN, eps at the 10-NN knee": DBSCAN(eps=eps, min_samples=MIN_PTS).fit_predict(X)}
     for name, e in TUNED_EPS.items():
@@ -95,8 +95,8 @@ def main():
 
     # 3. control on a volume-limited sample: the same galaxies are visible at every redshift
     bright = (gal["M_r"] < M_R_LIMIT).to_numpy()
-    Xb = X[bright]
-    volume_limited = summary(HDBSCAN(min_cluster_size=MIN_PTS).fit_predict(Xb), gal[bright].reset_index(drop=True), abell)
+    volume_limited = summary(HDBSCAN(min_cluster_size=MIN_PTS).fit_predict(X[bright]),
+                             gal[bright].reset_index(drop=True), abell)
     volume_limited["n_galaxies"] = int(bright.sum())
     print("volume-limited HDBSCAN", volume_limited, flush=True)
 

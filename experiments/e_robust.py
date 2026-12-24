@@ -36,12 +36,14 @@ def main():
                  "robust QDA": robust}
         out[seed] = {name: {"macro_f1": float(f1_score(y_test, p, average="macro")),
                             "balanced_accuracy": float(balanced_accuracy_score(y_test, p)),
-                            "stars_found": float(recall_score(y_test, p, average=None)[STAR])} for name, p in preds.items()}
+                            "stars_found": float(recall_score(y_test, p, average=None)[STAR])}
+                     for name, p in preds.items()}
         out[seed]["share_left_out_by_robust_fit"] = left_out
-        print(seed, round(left_out, 3), {n: {k: round(v, 3) for k, v in r.items()} for n, r in out[seed].items() if n in preds}, flush=True)
+        print(seed, round(left_out, 3), {n: round(out[seed][n]["macro_f1"], 3) for n in preds}, flush=True)
     # the share of each class kept by the robust fit is a choice: other values, on split 0
     X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, stratify=y, random_state=0)
-    out["macro_f1_by_support"] = {f: float(f1_score(y_test, robust_qda(X_train, y_train, X_test, f)[0], average="macro"))
+    out["macro_f1_by_support"] = {f: float(f1_score(y_test, robust_qda(X_train, y_train, X_test, f)[0],
+                                                          average="macro"))
                                   for f in (0.5, 0.6, 0.75, 0.9, 0.95)}
     print(out["macro_f1_by_support"], flush=True)
     (ROOT / "results" / "e_robust.json").write_text(json.dumps(out, indent=2))

@@ -8,8 +8,8 @@ from pathlib import Path
 
 import numpy as np
 
-from galaxies.sky import found_groups, main_sample, near_matrix
 from experiments.c_3d import Z_MAX, Z_MIN
+from galaxies.sky import found_groups, main_sample, near_matrix
 
 ROOT = Path(__file__).resolve().parents[1]
 DRAWS = 1000
@@ -24,9 +24,6 @@ def main():
     out = {}
     for name in labels.files:
         found = found_groups(labels[name], gal)
-        if not found:
-            out[name] = 0.0
-            continue
         centres = np.array(list(found.values()))
         idx = rng.choice(pool, 10 * DRAWS)
         hits = near_matrix(gal["ra"].to_numpy()[idx], gal["dec"].to_numpy()[idx], gal["z"].to_numpy()[idx],

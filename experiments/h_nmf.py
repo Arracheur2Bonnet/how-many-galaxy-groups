@@ -96,7 +96,8 @@ def main():
     assert r_best == R_SHOWN
     with ProcessPoolExecutor(6) as pool:
         by_start = list(pool.map(link_for_start, range(10)))
-    out = {"links_by_start": by_start, "n_spectra": len(V), "share_with_halpha_above_3A": halpha, "heldout_error_by_rank": heldout, "heldout_errors_all": errors.tolist(), "rank": r_best, "losses": results,
+    out = {"links_by_start": by_start, "n_spectra": len(V), "share_with_halpha_above_3A": halpha,
+           "heldout_error_by_rank": heldout, "heldout_errors_all": errors.tolist(), "rank": r_best, "losses": results,
            "template_bluest": int(blue_pos), "links_with_colour": links,
            "missing_pixel_share": float(1 - M.mean())}
     (ROOT / "results" / "h_nmf.json").write_text(json.dumps(out, indent=2))

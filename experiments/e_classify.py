@@ -1,6 +1,6 @@
 """Part E: star, galaxy or quasar from the colours alone; part G: maps of the colour space.
 
-Generative classifiers (naive Bayes, LDA, QDA, one Gaussian mixture per class fitted with our EM) against
+Generative classifiers (naive Bayes, LDA, QDA, one Gaussian mixture per class fitted with galaxies/em.py) against
 discriminative ones (logistic regression, RBF SVM, LightGBM). Hyper-parameters are chosen by 5-fold
 cross-validation on the training set only (Optuna for the SVM and LightGBM); the test set is used once.
 Writes results/e_classify.json and figures/e_*.pdf.
@@ -45,7 +45,7 @@ def load():
 
 
 class MixturePerClass:
-    """Bayes classifier whose class densities are Gaussian mixtures fitted by our EM, K chosen by BIC.
+    """Bayes classifier whose class densities are Gaussian mixtures (galaxies/em.py), K chosen by BIC.
     With K = 1 for every class it is QDA."""
 
     def __init__(self, k_max=12):
@@ -117,9 +117,10 @@ def main():
                          "balanced_accuracy": float(balanced_accuracy_score(y_test, pred)),
                          "accuracy": float(np.mean(pred == y_test)),
                          "confusion": confusion_matrix(y_test, pred).tolist()}
-        print(f"{name:28s} macro-F1 {results[name]['macro_f1']:.3f}  balanced acc {results[name]['balanced_accuracy']:.3f}",
-              flush=True)
-    results["mixture per class (our EM)"]["K_per_class"] = dict(zip(CLASSES, map(int, models["mixture per class (our EM)"].k)))
+        print(f"{name:28s} macro-F1 {results[name]['macro_f1']:.3f}  "
+              f"balanced acc {results[name]['balanced_accuracy']:.3f}", flush=True)
+    mixture = "mixture per class (our EM)"
+    results[mixture]["K_per_class"] = dict(zip(CLASSES, map(int, models[mixture].k)))
 
     # part G: PCA and t-SNE maps of 3000 objects
     idx = rng.choice(len(X), 3000, replace=False)
@@ -128,7 +129,8 @@ def main():
     maps = {"PCA": pca.transform(Xs),
             "t-SNE (perplexity 30)": TSNE(2, perplexity=30, init="pca", random_state=0).fit_transform(Xs)}
     out = {"n_train": len(X_train), "n_test": len(X_test), "class_counts": np.bincount(y).tolist(),
-           "tuning": {"svm": [svm_params, svm_cv], "lightgbm": [lgb_params, lgb_cv], "logistic": [logit_params, logit_cv]},
+           "tuning": {"svm": [svm_params, svm_cv], "lightgbm": [lgb_params, lgb_cv],
+                      "logistic": [logit_params, logit_cv]},
            "test": results, "pca_explained_variance": pca.explained_variance_ratio_.tolist()}
     (ROOT / "results" / "e_classify.json").write_text(json.dumps(out, indent=2))
 

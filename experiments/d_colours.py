@@ -15,8 +15,6 @@ from galaxies.sky import main_sample
 ROOT = Path(__file__).resolve().parents[1]
 STRATEVA_CUT = 2.22  # u - r separating early and late types in Strateva et al. (2001)
 KS = range(1, 7)
-
-
 Z_EDGES = [0.02, 0.04, 0.06, 0.08, 0.11, 0.13]
 
 
@@ -76,7 +74,9 @@ def main():
             f = fit_path(rng.choice(c, int(0.8 * len(c)), replace=False), range(1, 3), n_init=3, floor_scale=1e-3)[2]
             h = np.linspace(*np.sort(f["means"].ravel()), 2001)
             boot.append(h[np.argmin(np.abs(predict_proba(h, f)[:, red_component(f, 0)] - 0.5))])
-        by_z.append({"sample": name, "range_80pct_subsamples": np.percentile(boot, [10, 90]).tolist(), "z": [z_lo, z_hi], "n": len(c), "boundary": float(g[np.argmin(np.abs(p - 0.5))]), "red_mean": float(b)})
+        by_z.append({"sample": name, "range_80pct_subsamples": np.percentile(boot, [10, 90]).tolist(),
+                     "z": [z_lo, z_hi], "n": len(c),
+                     "boundary": float(g[np.argmin(np.abs(p - 0.5))]), "red_mean": float(b)})
     red_weight = np.sqrt(predict_proba(X2, two_2d)[:, red_2d])
     A = np.column_stack([np.ones(len(gal)), gal["M_r"], gal["z"]])
     slope_fixed_z = float(np.linalg.lstsq(A * red_weight[:, None], u_r * red_weight, rcond=None)[0][1])
@@ -101,7 +101,8 @@ def main():
         # the same gap with a fixed colour cut instead of the mixture
         a, b = (above_cut[sel & in_group], above_cut[sel & ~in_group])
         row["gap_fixed_cut"] = float(a.mean() - b.mean())
-        row["gap_fixed_cut_se"] = float(np.sqrt(a.mean() * (1 - a.mean()) / len(a) + b.mean() * (1 - b.mean()) / len(b)))
+        row["gap_fixed_cut_se"] = float(np.sqrt(a.mean() * (1 - a.mean()) / len(a)
+                                                + b.mean() * (1 - b.mean()) / len(b)))
         for name, mask in (("groups", sel & in_group), ("outside", sel & ~in_group)):
             p, n = is_red[mask].mean() if mask.any() else np.nan, int(mask.sum())
             row[name] = {"red_share": float(p), "n": n, "se": float(np.sqrt(p * (1 - p) / n)) if n else np.nan}
@@ -109,7 +110,8 @@ def main():
         z_cell = (shell["z"].to_numpy() / 0.01).astype(int)
         cells = [(sel & in_group & (z_cell == c), sel & ~in_group & (z_cell == c)) for c in np.unique(z_cell)]
         cells = [(a, b, 1 / (1 / a.sum() + 1 / b.sum())) for a, b in cells if a.any() and b.any()]
-        row["gap_fixed_z"] = float(np.average([is_red[a].mean() - is_red[b].mean() for a, b, _ in cells], weights=[w for *_, w in cells]))
+        row["gap_fixed_z"] = float(np.average([is_red[a].mean() - is_red[b].mean() for a, b, _ in cells],
+                                              weights=[w for *_, w in cells]))
         env["by_magnitude"].append(row)
 
     out = {"n": len(gal), "criteria_1d": crit_1d, "best_1d": best_1d, "boundary_two_components": boundary,

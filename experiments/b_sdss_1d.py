@@ -13,9 +13,9 @@ import numpy as np
 import pandas as pd
 
 from galaxies.em import criteria, drop_start, fit_path, kmeanspp_start, mixture_logpdf, run_em, split_start
+from galaxies.sky import C_KMS
 
 ROOT = Path(__file__).resolve().parents[1]
-C_KMS = 299792.458
 Z_MIN, Z_MAX = 0.02, 0.13  # covers the velocity range of Roeder's 82 galaxies (0.031 to 0.114)
 SIZES = [82, 200, 500, 1000, 2000, 5000]
 REPEATS = 20
@@ -77,6 +77,12 @@ def choice(args):
     return {name: min(crit, key=lambda K: crit[K][name]) for name in ("aic", "bic")}
 
 
+def components(fit):
+    order = np.argsort(fit["means"].ravel())
+    return [{"weight": float(fit["weights"][k]), "mean_1000kms": float(fit["means"][k, 0]),
+             "sd_1000kms": float(np.sqrt(fit["covs"][k, 0, 0]))} for k in order]
+
+
 def main():
     v = load_velocities()
     rng = np.random.default_rng(0)
@@ -99,17 +105,10 @@ def main():
     by_size[len(v)] = {name: [best_full[name]] for name in ("aic", "bic")}
     print(len(v), best_full, flush=True)
     full = full_fits[best_full["bic"]]
-    order = np.argsort(full["means"].ravel())
-    comps = [{"weight": float(full["weights"][k]), "mean_1000kms": float(full["means"][k, 0]),
-              "sd_1000kms": float(np.sqrt(full["covs"][k, 0, 0]))} for k in order]
-
-    def components(fit):
-        o = np.argsort(fit["means"].ravel())
-        return [{"weight": float(fit["weights"][k]), "mean_1000kms": float(fit["means"][k, 0]),
-                 "sd_1000kms": float(np.sqrt(fit["covs"][k, 0, 0]))} for k in o]
+    comps = components(full)
 
     out = {"n_full": len(v), "z_range": [Z_MIN, Z_MAX], "chosen_K_by_size": by_size,
-           "criteria_full": {K: c for K, c in crit_full.items()}, "best_full": best_full, "bic_components": comps,
+           "criteria_full": crit_full, "best_full": best_full, "bic_components": comps,
            "components_full": {K: components(f) for K, f in full_fits.items()},
            "loglik_by_search": [{K: f["loglik"] for K, f in s.items()} for s in searches]}
     (ROOT / "results" / "b_sdss_1d.json").write_text(json.dumps(out, indent=2))
@@ -128,8 +127,7 @@ def main():
     grid = np.linspace(v.min(), v.max(), 2000)
     axes[1].hist(v, bins=150, density=True, color="0.8")
     axes[1].plot(grid, np.exp(mixture_logpdf(grid, full)), color="k", lw=1, label=f"mixture, K = {len(comps)}")
-    for k in order:
-        w, m, s = full["weights"][k], full["means"][k, 0], np.sqrt(full["covs"][k, 0, 0])
+    for w, m, s in (c.values() for c in comps):
         axes[1].plot(grid, w * np.exp(-0.5 * ((grid - m) / s) ** 2) / (s * np.sqrt(2 * np.pi)), lw=0.7)
     axes[1].set(xlabel="velocity cz (1000 km/s)", ylabel="density", title=f"All {len(v)} SDSS galaxies, BIC choice")
     axes[1].legend()

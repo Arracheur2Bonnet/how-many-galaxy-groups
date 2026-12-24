@@ -31,5 +31,6 @@ def test_hdbscan_labels_are_current():
     from experiments.c_3d import MIN_PTS, SQUASH, Z_MAX, Z_MIN
     from galaxies.sky import main_sample, positions
     gal = main_sample(Z_MIN, Z_MAX)
-    labels = HDBSCAN(min_cluster_size=MIN_PTS).fit_predict(positions(gal["ra"], gal["dec"], gal["z"], los_squash=SQUASH))
+    X = positions(gal["ra"], gal["dec"], gal["z"], los_squash=SQUASH)
+    labels = HDBSCAN(min_cluster_size=MIN_PTS).fit_predict(X)
     assert adjusted_rand_score(labels, np.load(ROOT / "results" / "c_hdbscan_labels.npy")) > 0.999

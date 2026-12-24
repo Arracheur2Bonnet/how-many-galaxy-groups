@@ -49,7 +49,7 @@ def m_step(X, resp, floor):
 
 
 def kmeanspp_start(X, K, rng, floor):
-    """k-means++ seeds, then one M-step on the hard assignment (the lecture's usual default start)."""
+    """k-means++ seeds, then one M-step on the hard assignment."""
     n = len(X)
     centres = [X[rng.integers(n)]]
     d2 = ((X - centres[0]) ** 2).sum(axis=1)
@@ -63,16 +63,8 @@ def kmeanspp_start(X, K, rng, floor):
     return m_step(X, resp, floor)
 
 
-def random_start(X, K, rng, floor):
-    # K distinct data points as centres, the overall covariance for every component:
-    # a cheap, non-symmetric start (equal centres would already be a fixed point)
-    means = X[rng.choice(len(X), K, replace=False)]
-    covs = np.repeat(np.atleast_2d(np.cov(X.T))[None], K, axis=0)
-    return np.full(K, 1 / K), means, covs
-
-
 def split_start(previous, spread=0.5, k=None):
-    """Warm start for K components from the best fit with K-1 (the lecture's 'previous fit' start):
+    """Warm start for K components from the best fit with K-1:
     component k (the widest one by default) is replaced by two copies with half its weight, their means moved by
     +/- spread standard deviations along its main axis. With a small spread the start has almost the
     log-likelihood of the K-1 fit, and EM, being monotone, can only increase it."""
@@ -107,7 +99,7 @@ def run_em(X, weights, means, covs, floor, max_iter=1000, tol=1e-7):
     return {"weights": weights, "means": means, "covs": covs, "loglik": history[-1], "history": history}
 
 
-def fit_gmm(X, K, n_init=20, seed=0, floor_scale=1e-6, max_iter=1000, init="kmeans++", warm=None):
+def fit_gmm(X, K, n_init=20, seed=0, floor_scale=1e-6, max_iter=1000, warm=None):
     """Best of n_init EM runs (EM only finds a local maximum), plus two starts from `warm` if given:
     a split (well separated copies) and a duplication (almost identical copies).
 
@@ -119,8 +111,7 @@ def fit_gmm(X, K, n_init=20, seed=0, floor_scale=1e-6, max_iter=1000, init="kmea
         X = X[:, None]
     floor = floor_scale * np.trace(np.atleast_2d(np.cov(X.T))) / X.shape[1]
     rng = np.random.default_rng(seed)
-    start = kmeanspp_start if init == "kmeans++" else random_start
-    starts = [start(X, K, rng, floor) for _ in range(n_init)]
+    starts = [kmeanspp_start(X, K, rng, floor) for _ in range(n_init)]
     if warm is not None:
         starts += [split_start(warm, 0.5), split_start(warm, 0.05)]
     runs = [run_em(X, *s, floor, max_iter) for s in starts]
@@ -130,12 +121,10 @@ def fit_gmm(X, K, n_init=20, seed=0, floor_scale=1e-6, max_iter=1000, init="kmea
 
 
 def fit_path(X, ks, **kwargs):
-    """Fits for K = 1, 2, ..., each K also started from the best K-1 fit (see fit_gmm)."""
+    """Fits for ks = 1, 2, ... (consecutive), each K also started from the best K-1 fit (see fit_gmm)."""
     fits, previous = {}, None
     for K in ks:
-        previous = fit_gmm(X, K, warm=previous if previous is not None and len(previous["weights"]) == K - 1 else None,
-                           **kwargs)
-        fits[K] = previous
+        fits[K] = previous = fit_gmm(X, K, warm=previous, **kwargs)
     return fits
 
 

@@ -37,7 +37,8 @@ def main():
         for n in SIZES:
             picks = list(pool.map(choice, [(sample(n, rng), K_MAX, 3, seed) for seed in range(REPEATS)]))
             out["chosen_K_by_size"][n] = {c: [p[c] for p in picks] for c in ("aic", "bic")}
-            print(n, {c: (float(np.median(k)), min(k), max(k)) for c, k in out["chosen_K_by_size"][n].items()}, flush=True)
+            print(n, {c: (float(np.median(k)), min(k), max(k)) for c, k in out["chosen_K_by_size"][n].items()},
+                  flush=True)
         out["bic_at_82"] = at_82(pool, sample)
     (ROOT / "results" / "b_simulation.json").write_text(json.dumps(out, indent=2))
 
