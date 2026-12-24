@@ -94,3 +94,7 @@ and 24 for AIC, which is why I write "about" above.
 - The colours have no K-correction and redden with redshift. ROBUSTNESS.md gives the red–blue boundary for luminous
   galaxies in slices of redshift.
 - The Abell catalogue misses poor groups, so a group without an Abell counterpart may still be real.
+
+## License
+
+The code is under the [MIT license](LICENSE). The data keep the terms of their sources.
